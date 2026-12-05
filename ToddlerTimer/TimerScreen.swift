@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TimerScreen: View {
+    @Environment(ArtworkSubscription.self) private var subscription
     @AppStorage("configuredDuration") private var configuredDuration = 120
     @AppStorage("selectedCelebration") private var celebration = Celebration.bow
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
@@ -27,15 +28,17 @@ struct TimerScreen: View {
 
     var body: some View {
         let sample = session.sample(at: sampledAt)
+        let image = artwork.selected(for: .image, access: subscription.access)
+        let background = artwork.selected(for: .background, access: subscription.access)
         TimerLayout {
-            TimerPortrait(image: artwork.image, sample: sample)
+            TimerPortrait(image: image, sample: sample)
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
                     ReadyPanel(duration: $configuredDuration, start: start)
                     ArtworkSetupActions(
                         customize: { showingCustomization = true },
-                        shuffle: artwork.shuffle,
+                        shuffle: { artwork.shuffle(access: subscription.access) },
                         settings: { showingSettings = true }
                     )
                 }
@@ -62,7 +65,7 @@ struct TimerScreen: View {
             }
         }
         .background {
-            TimerBackdrop(asset: artwork.background.asset, label: artwork.background.name)
+            TimerBackdrop(asset: background.asset, label: background.name)
         }
         .tint(Color.accentColor)
         .sheet(isPresented: $showingCustomization) {

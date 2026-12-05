@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct ArtworkCustomization: View {
+    @Environment(ArtworkSubscription.self) private var subscription
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var category = Category.image
+    @State private var requestedArtwork: Artwork?
 
     private enum Category: String, CaseIterable, Identifiable {
         case image = "Image"
@@ -48,6 +50,11 @@ struct ArtworkCustomization: View {
                 }
             }
         }
+        .sheet(item: $requestedArtwork) { artwork in
+            ArtworkPaywall {
+                selection.select(artwork, access: subscription.access)
+            }
+        }
     }
 
     private func artworkGrid(for kind: Artwork.Kind) -> some View {
@@ -55,9 +62,14 @@ struct ArtworkCustomization: View {
             ForEach(ArtworkCatalog.choices(for: kind)) { artwork in
                 ArtworkTile(
                     artwork: artwork,
-                    isSelected: selection.selected(for: kind) == artwork
+                    isSelected: selection.selected(for: kind, access: subscription.access) == artwork,
+                    isLocked: !subscription.access.permits(artwork)
                 ) {
-                    selection.select(artwork)
+                    if subscription.access.permits(artwork) {
+                        selection.select(artwork, access: subscription.access)
+                    } else {
+                        requestedArtwork = artwork
+                    }
                 }
             }
         }
@@ -103,6 +115,7 @@ struct ArtworkCustomization: View {
 private struct ArtworkTile: View {
     let artwork: Artwork
     let isSelected: Bool
+    let isLocked: Bool
     let select: () -> Void
 
     var body: some View {
@@ -117,7 +130,7 @@ private struct ArtworkTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(artwork.name)
+        .accessibilityLabel(isLocked ? Text("\(artwork.name), Locked") : Text(artwork.name))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -147,8 +160,8 @@ private struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if isSelected {
-                    Image(systemName: "checkmark")
+                if isSelected || isLocked {
+                    Image(systemName: isLocked ? "lock.fill" : "checkmark")
                         .font(.subheadline.bold())
                         .padding(8)
                         .foregroundStyle(.white)

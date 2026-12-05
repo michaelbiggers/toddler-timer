@@ -1,0 +1,84 @@
+import RevenueCat
+import RevenueCatUI
+import SwiftUI
+
+struct ArtworkPaywall: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(ArtworkSubscription.self) private var subscription
+    @State private var offering: Offering?
+    @State private var loading = true
+    @State private var inactiveSubscription = false
+
+    let unlocked: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            content
+            .navigationTitle("Subscriber artwork")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Close") { dismiss() }
+                        .accessibilityLabel("Close offer")
+                }
+            }
+        }
+        .task {
+            #if DEBUG
+            if subscription.usesControlledStore { return }
+            #endif
+            offering = try? await subscription.currentOffering()
+            loading = false
+        }
+        .alert("No active artwork subscription", isPresented: $inactiveSubscription) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if DEBUG
+        if subscription.usesControlledStore {
+            VStack(spacing: 12) {
+                Button("Subscribe") { finish(active: subscription.purchaseFromControlledStore()) }
+                    .buttonStyle(.borderedProminent)
+                Button("Restore purchases") {
+                    Task {
+                        finish(active: (try? await subscription.restorePurchases()) == true)
+                    }
+                }
+            }
+        } else {
+            hostedPaywall
+        }
+        #else
+        hostedPaywall
+        #endif
+    }
+
+    @ViewBuilder
+    private var hostedPaywall: some View {
+        if let offering {
+            PaywallView(offering: offering)
+                .onPurchaseCompleted { customer in finish(active: subscription.receive(customer)) }
+                .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
+        } else if loading {
+            ProgressView("Loading subscription")
+        } else {
+            ContentUnavailableView(
+                "Subscription unavailable",
+                systemImage: "lock",
+                description: Text("Try again later. The free artwork and timer are still available.")
+            )
+        }
+    }
+
+    private func finish(active: Bool) {
+        guard active else {
+            inactiveSubscription = true
+            return
+        }
+        unlocked()
+        dismiss()
+    }
+}
