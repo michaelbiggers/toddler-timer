@@ -2,6 +2,8 @@ import SwiftUI
 
 struct TimerScreen: View {
     @AppStorage("configuredDuration") private var configuredDuration = 120
+    @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
+    @State private var showingCustomization = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
 
@@ -21,12 +23,18 @@ struct TimerScreen: View {
     var body: some View {
         let sample = session.sample(at: sampledAt)
         TimerLayout {
-            Image("Puppy", label: Text("Puppy"))
+            Image(artwork.image.asset, label: Text(artwork.image.name))
                 .resizable()
                 .scaledToFill()
         } panel: {
             if sample.phase == .ready {
-                ReadyPanel(duration: $configuredDuration, start: start)
+                VStack(spacing: 12) {
+                    ReadyPanel(duration: $configuredDuration, start: start)
+                    ArtworkSetupActions(
+                        customize: { showingCustomization = true },
+                        shuffle: artwork.shuffle
+                    )
+                }
             } else {
                 SessionPanel(
                     phase: sample.phase,
@@ -39,9 +47,12 @@ struct TimerScreen: View {
             }
         }
         .background {
-            TimerBackdrop(asset: "Orchard", label: "Orchard")
+            TimerBackdrop(asset: artwork.background.asset, label: artwork.background.name)
         }
         .tint(Color.accentColor)
+        .sheet(isPresented: $showingCustomization) {
+            ArtworkCustomization(selection: artwork)
+        }
         .onChange(of: session.phase, announceTransition)
         .task(id: session.phase) {
             while session.phase == .running, !Task.isCancelled {
@@ -124,6 +135,7 @@ struct TimerScreen: View {
             return
         }
         let instant = testTime + advance
+        guard instant.isFinite else { return }
         self.testTime = instant
         refresh(at: instant)
     }

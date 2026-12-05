@@ -1,0 +1,142 @@
+import SwiftUI
+
+struct ArtworkCustomization: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var category = Artwork.Kind.image
+
+    let selection: ArtworkSelection
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                categories
+                    .frame(maxWidth: 480)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+
+                Divider()
+
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 20) {
+                        ForEach(ArtworkCatalog.choices(for: category)) { artwork in
+                            ArtworkTile(
+                                artwork: artwork,
+                                isSelected: selection.selected(for: category) == artwork
+                            ) {
+                                selection.select(artwork)
+                            }
+                        }
+                    }
+                    .padding(20)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .id(category)
+            }
+            .navigationTitle("Customize")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 130), spacing: 16)]
+    }
+
+    @ViewBuilder
+    private var categories: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 8) {
+                ForEach(Artwork.Kind.allCases) { kind in
+                    Button {
+                        category = kind
+                    } label: {
+                        HStack {
+                            Text(kind.rawValue)
+                            Spacer()
+                            if category == kind {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(kind.rawValue)
+                    .accessibilityAddTraits(category == kind ? .isSelected : [])
+                }
+            }
+        } else {
+            Picker("Artwork category", selection: $category) {
+                ForEach(Artwork.Kind.allCases) { kind in
+                    Text(kind.rawValue).tag(kind)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+}
+
+private struct ArtworkTile: View {
+    let artwork: Artwork
+    let isSelected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            VStack(spacing: 8) {
+                thumbnail
+                Text(artwork.name)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(artwork.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var thumbnail: some View {
+        switch artwork.kind {
+        case .image: thumbnail(aspectRatio: 1, shape: Circle())
+        case .background: thumbnail(aspectRatio: 5.0 / 6, shape: RoundedRectangle(cornerRadius: 16))
+        }
+    }
+
+    private func thumbnail(aspectRatio: CGFloat, shape: some InsettableShape) -> some View {
+        Color.clear
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .overlay {
+                GeometryReader { geometry in
+                    Image(decorative: artwork.asset)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipShape(shape)
+                }
+            }
+            .overlay {
+                if isSelected {
+                    shape.strokeBorder(Color.accentColor, lineWidth: 4)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.subheadline.bold())
+                        .padding(8)
+                        .foregroundStyle(.white)
+                        .background(Color.accentColor, in: Circle())
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
