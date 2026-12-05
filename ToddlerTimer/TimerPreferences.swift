@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 enum TimerPreferences {
     static let defaults: UserDefaults = {
         #if DEBUG
