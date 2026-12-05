@@ -23,9 +23,7 @@ struct TimerScreen: View {
     var body: some View {
         let sample = session.sample(at: sampledAt)
         TimerLayout {
-            Image(artwork.image.asset, label: Text(artwork.image.name))
-                .resizable()
-                .scaledToFill()
+            TimerPortrait(image: artwork.image, sample: sample)
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
