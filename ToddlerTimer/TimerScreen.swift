@@ -1,12 +1,15 @@
 import SwiftUI
 
 struct TimerScreen: View {
+    @Environment(ArtworkSubscription.self) private var subscription
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
     @State private var showingCustomization = false
 
     var body: some View {
+        let image = artwork.selected(for: .image, access: subscription.access)
+        let background = artwork.selected(for: .background, access: subscription.access)
         TimerLayout {
-            Image(artwork.image.asset, label: Text(artwork.image.name))
+            Image(image.asset, label: Text(image.name))
                 .resizable()
                 .scaledToFill()
         } panel: {
@@ -15,12 +18,12 @@ struct TimerScreen: View {
 
                 ArtworkSetupActions(
                     customize: { showingCustomization = true },
-                    shuffle: artwork.shuffle
+                    shuffle: { artwork.shuffle(access: subscription.access) }
                 )
             }
         }
         .background {
-            TimerBackdrop(asset: artwork.background.asset, label: artwork.background.name)
+            TimerBackdrop(asset: background.asset, label: background.name)
         }
         .tint(Color.accentColor)
         .sheet(isPresented: $showingCustomization) {
