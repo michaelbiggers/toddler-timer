@@ -1,11 +1,17 @@
 import SwiftUI
 
 struct TimerScreen: View {
+    @Environment(ArtworkSubscription.self) private var subscription
     @AppStorage("configuredDuration") private var configuredDuration = 120
+    @AppStorage("selectedCelebration") private var celebration = Celebration.bow
+    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
     @State private var showingCustomization = false
+    @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
+    @State private var celebrationStartedAt: TimeInterval?
 
     private static let clockOrigin = ContinuousClock.now
     private let now: @MainActor () -> TimeInterval
@@ -22,17 +28,18 @@ struct TimerScreen: View {
 
     var body: some View {
         let sample = session.sample(at: sampledAt)
+        let image = artwork.selected(for: .image, access: subscription.access)
+        let background = artwork.selected(for: .background, access: subscription.access)
         TimerLayout {
-            Image(artwork.image.asset, label: Text(artwork.image.name))
-                .resizable()
-                .scaledToFill()
+            TimerPortrait(image: image, sample: sample)
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
                     ReadyPanel(duration: $configuredDuration, start: start)
                     ArtworkSetupActions(
                         customize: { showingCustomization = true },
-                        shuffle: artwork.shuffle
+                        shuffle: { artwork.shuffle(access: subscription.access) },
+                        settings: { showingSettings = true }
                     )
                 }
             } else {
@@ -42,20 +49,34 @@ struct TimerScreen: View {
                     start: start,
                     pause: pause,
                     resume: resume,
-                    stop: { session.stop() }
+                    stop: stop
                 )
             }
         }
         .background {
-            TimerBackdrop(asset: artwork.background.asset, label: artwork.background.name)
+            if let celebrationElapsed, reduceMotion || celebrationElapsed < CelebrationEffect.duration {
+                CelebrationEffect(
+                    celebration: celebration,
+                    elapsed: celebrationElapsed,
+                    reduceMotion: reduceMotion,
+                    accessibilityName: Text("\(Text(celebration.name)) celebration")
+                )
+                .ignoresSafeArea()
+            }
+        }
+        .background {
+            TimerBackdrop(asset: background.asset, label: background.name)
         }
         .tint(Color.accentColor)
         .sheet(isPresented: $showingCustomization) {
             ArtworkCustomization(selection: artwork)
         }
+        .sheet(isPresented: $showingSettings) {
+            TimerSettings()
+        }
         .onChange(of: session.phase, announceTransition)
         .task(id: session.phase) {
-            while session.phase == .running, !Task.isCancelled {
+            while !Task.isCancelled, session.phase == .running || isPlayingCelebration {
                 refresh(at: readTime())
                 try? await Task.sleep(for: .milliseconds(16))
             }
@@ -80,6 +101,19 @@ struct TimerScreen: View {
         #endif
     }
 
+    private var reduceMotion: Bool {
+        reduceCelebrationMotion || accessibilityReduceMotion
+    }
+
+    private var celebrationElapsed: TimeInterval? {
+        celebrationStartedAt.map { sampledAt - $0 }
+    }
+
+    private var isPlayingCelebration: Bool {
+        guard let celebrationElapsed else { return false }
+        return celebrationElapsed < CelebrationEffect.duration
+    }
+
     private static func monotonicTime() -> TimeInterval {
         let components = clockOrigin.duration(to: .now).components
         return TimeInterval(components.seconds) + TimeInterval(components.attoseconds) / 1e18
@@ -94,6 +128,11 @@ struct TimerScreen: View {
 
     private func refresh(at instant: TimeInterval) {
         session.reconcile(at: instant)
+        if session.phase == .finished {
+            celebrationStartedAt = celebrationStartedAt ?? instant
+        } else {
+            celebrationStartedAt = nil
+        }
         sampledAt = instant
     }
 
@@ -113,6 +152,11 @@ struct TimerScreen: View {
         let instant = readTime()
         session.resume(at: instant)
         refresh(at: instant)
+    }
+
+    private func stop() {
+        session.stop()
+        refresh(at: readTime())
     }
 
     private func announceTransition(from oldPhase: TimerSession.Phase, to phase: TimerSession.Phase) {
@@ -168,10 +212,6 @@ struct ReadyPanel: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(duration == 0)
-
-            Text("🎀")
-                .font(.title)
-                .accessibilityLabel("Bow")
         }
     }
 

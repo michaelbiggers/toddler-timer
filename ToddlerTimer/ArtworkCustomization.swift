@@ -1,9 +1,19 @@
 import SwiftUI
 
 struct ArtworkCustomization: View {
+    @Environment(ArtworkSubscription.self) private var subscription
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var category = Artwork.Kind.image
+    @State private var category = Category.image
+    @State private var requestedArtwork: Artwork?
+
+    private enum Category: String, CaseIterable, Identifiable {
+        case image = "Image"
+        case background = "Background"
+        case celebration = "Celebration"
+
+        var id: Self { self }
+    }
 
     let selection: ArtworkSelection
 
@@ -18,14 +28,11 @@ struct ArtworkCustomization: View {
                 Divider()
 
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 20) {
-                        ForEach(ArtworkCatalog.choices(for: category)) { artwork in
-                            ArtworkTile(
-                                artwork: artwork,
-                                isSelected: selection.selected(for: category) == artwork
-                            ) {
-                                selection.select(artwork)
-                            }
+                    Group {
+                        switch category {
+                        case .image: artworkGrid(for: .image)
+                        case .background: artworkGrid(for: .background)
+                        case .celebration: CelebrationPicker()
                         }
                     }
                     .padding(20)
@@ -43,6 +50,29 @@ struct ArtworkCustomization: View {
                 }
             }
         }
+        .sheet(item: $requestedArtwork) { artwork in
+            ArtworkPaywall {
+                selection.select(artwork, access: subscription.access)
+            }
+        }
+    }
+
+    private func artworkGrid(for kind: Artwork.Kind) -> some View {
+        LazyVGrid(columns: columns, spacing: 20) {
+            ForEach(ArtworkCatalog.choices(for: kind)) { artwork in
+                ArtworkTile(
+                    artwork: artwork,
+                    isSelected: selection.selected(for: kind, access: subscription.access) == artwork,
+                    isLocked: !subscription.access.permits(artwork)
+                ) {
+                    if subscription.access.permits(artwork) {
+                        selection.select(artwork, access: subscription.access)
+                    } else {
+                        requestedArtwork = artwork
+                    }
+                }
+            }
+        }
     }
 
     private var columns: [GridItem] {
@@ -53,7 +83,7 @@ struct ArtworkCustomization: View {
     private var categories: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(spacing: 8) {
-                ForEach(Artwork.Kind.allCases) { kind in
+                ForEach(Category.allCases) { kind in
                     Button {
                         category = kind
                     } label: {
@@ -72,8 +102,8 @@ struct ArtworkCustomization: View {
                 }
             }
         } else {
-            Picker("Artwork category", selection: $category) {
-                ForEach(Artwork.Kind.allCases) { kind in
+            Picker("Customize category", selection: $category) {
+                ForEach(Category.allCases) { kind in
                     Text(kind.rawValue).tag(kind)
                 }
             }
@@ -85,6 +115,7 @@ struct ArtworkCustomization: View {
 private struct ArtworkTile: View {
     let artwork: Artwork
     let isSelected: Bool
+    let isLocked: Bool
     let select: () -> Void
 
     var body: some View {
@@ -99,7 +130,7 @@ private struct ArtworkTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(artwork.name)
+        .accessibilityLabel(isLocked ? Text("\(artwork.name), Locked") : Text(artwork.name))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -129,8 +160,8 @@ private struct ArtworkTile: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if isSelected {
-                    Image(systemName: "checkmark")
+                if isSelected || isLocked {
+                    Image(systemName: isLocked ? "lock.fill" : "checkmark")
                         .font(.subheadline.bold())
                         .padding(8)
                         .foregroundStyle(.white)
