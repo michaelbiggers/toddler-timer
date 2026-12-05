@@ -20,6 +20,8 @@ final class ReadyLaunchTests: XCTestCase {
         XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "0")
         XCTAssertTrue(app.images["Puppy"].exists)
         XCTAssertTrue(app.images["Orchard"].exists)
-        XCTAssertTrue(app.staticTexts["Bow"].exists)
+        app.buttons["Customize"].tap()
+        app.buttons["Celebration"].tap()
+        XCTAssertTrue(app.buttons["Bow"].isSelected)
     }
 }

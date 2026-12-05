@@ -68,6 +68,7 @@ struct SessionPanel: View {
     private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             actionLabel(title)
+                .foregroundStyle(.white)
         }
         .buttonStyle(.borderedProminent)
     }
