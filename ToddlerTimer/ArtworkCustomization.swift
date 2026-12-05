@@ -32,7 +32,7 @@ struct ArtworkCustomization: View {
                         switch category {
                         case .image: artworkGrid(for: .image)
                         case .background: artworkGrid(for: .background)
-                        case .celebration: CelebrationPicker()
+                        case .celebration: CelebrationPicker(columns: columns)
                         }
                     }
                     .padding(20)
@@ -76,7 +76,7 @@ struct ArtworkCustomization: View {
     }
 
     private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 130), spacing: 16)]
+        Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 4)
     }
 
     @ViewBuilder
@@ -123,8 +123,9 @@ private struct ArtworkTile: View {
             VStack(spacing: 8) {
                 thumbnail
                 Text(artwork.name)
-                    .font(.headline)
+                    .font(.caption.weight(.semibold))
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())

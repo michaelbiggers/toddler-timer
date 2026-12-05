@@ -38,11 +38,10 @@ struct TimerScreen: View {
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, start: start)
+                    ReadyPanel(duration: $configuredDuration, celebration: celebration, start: start)
                     ArtworkSetupActions(
                         customize: { showingCustomization = true },
-                        shuffle: { artwork.shuffle(access: subscription.access) },
-                        settings: { showingSettings = true }
+                        shuffle: { artwork.shuffle(access: subscription.access) }
                     )
                 }
             } else {
@@ -69,6 +68,24 @@ struct TimerScreen: View {
         }
         .background {
             TimerBackdrop(asset: background.asset, label: background.name)
+        }
+        .overlay(alignment: .topTrailing) {
+            if sample.phase == .ready {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                        .labelStyle(.iconOnly)
+                        .font(.title3.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .foregroundStyle(TimerPalette.ink)
+                        .background(TimerPalette.panel, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+                .padding(.trailing, 16)
+            }
         }
         .tint(Color.accentColor)
         .sheet(isPresented: $showingCustomization) {
@@ -115,7 +132,7 @@ struct TimerScreen: View {
                     }
                 }
                 .buttonStyle(.bordered)
-                .padding(.horizontal)
+                .padding(.trailing, sample.phase == .ready ? 68 : 16)
             }
         }
         #endif
@@ -219,12 +236,13 @@ struct TimerScreen: View {
 
 struct ReadyPanel: View {
     @Binding var duration: Int
+    let celebration: Celebration
     let start: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("Ready")
+            Text("Ready!")
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
 
@@ -236,6 +254,7 @@ struct ReadyPanel: View {
             }
 
             DurationPicker(duration: $duration)
+                .padding(.top, 8)
 
             Button(action: start) {
                 Text("Start")
@@ -244,6 +263,10 @@ struct ReadyPanel: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(duration == 0)
+
+            Text(celebration.rawValue)
+                .font(.title2)
+                .accessibilityLabel(Text("\(Text(celebration.name)) selected celebration"))
         }
     }
 

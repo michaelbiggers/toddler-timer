@@ -14,11 +14,13 @@ final class ArtworkCustomizationTests: XCTestCase {
         app.buttons["Customize"].tap()
         let fox = app.buttons["Fox"]
         XCTAssertTrue(fox.waitForExistence(timeout: 5))
+        assertFourColumns(in: app, firstRow: ["Puppy", "Fox", "Bear, Locked", "Bunny, Locked"], next: "Kitten, Locked")
         XCTAssertTrue(app.buttons["Puppy"].isSelected)
         fox.tap()
         XCTAssertTrue(fox.isSelected)
 
         app.buttons["Background"].tap()
+        assertFourColumns(in: app, firstRow: ["Orchard", "Meadow", "Sunset, Locked", "Beach, Locked"], next: "Snowy Woods, Locked")
         XCTAssertTrue(app.buttons["Orchard"].isSelected)
         let meadow = app.buttons["Meadow"]
         meadow.tap()
@@ -88,6 +90,23 @@ final class ArtworkCustomizationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Meadow"].isSelected)
         app.buttons["Close"].tap()
         XCTAssertTrue(app.images["Meadow"].exists)
+    }
+
+    @MainActor
+    private func assertFourColumns(in app: XCUIApplication, firstRow: [String], next: String) {
+        let frames = firstRow.map { name in
+            let tile = app.buttons[name]
+            XCTAssertTrue(tile.exists)
+            return tile.frame
+        }
+        for (left, right) in zip(frames, frames.dropFirst()) {
+            XCTAssertEqual(left.minY, right.minY, accuracy: 1)
+            XCTAssertLessThan(left.midX, right.midX)
+        }
+        let nextTile = app.buttons[next]
+        XCTAssertTrue(nextTile.exists)
+        XCTAssertEqual(frames[0].midX, nextTile.frame.midX, accuracy: 1)
+        XCTAssertLessThan(frames[0].minY, nextTile.frame.minY)
     }
 
     @MainActor

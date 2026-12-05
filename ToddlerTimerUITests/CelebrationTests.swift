@@ -24,6 +24,7 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(heart.isSelected)
 
         app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
         XCTAssertTrue(app.images["Puppy"].exists)
         XCTAssertTrue(app.images["Orchard"].exists)
         app.buttons["Shuffle"].tap()
@@ -32,6 +33,7 @@ final class CelebrationTests: XCTestCase {
         app.launch()
 
         XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "1")
+        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
         openCelebrations(in: app)
         XCTAssertTrue(heart.isSelected)
         XCTAssertFalse(star.isSelected)
@@ -74,7 +76,7 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(effect.exists)
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
-        XCTAssertTrue(app.staticTexts["Ready"].exists)
+        XCTAssertTrue(app.staticTexts["Ready!"].exists)
     }
 
     @MainActor

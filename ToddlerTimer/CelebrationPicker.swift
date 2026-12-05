@@ -17,6 +17,8 @@ enum Celebration: String, CaseIterable, Identifiable {
 }
 
 struct CelebrationPicker: View {
+    let columns: [GridItem]
+
     @AppStorage("selectedCelebration") private var selection = Celebration.bow
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
@@ -24,7 +26,7 @@ struct CelebrationPicker: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(Celebration.allCases) { celebration in
                     Button {
                         selection = celebration
@@ -65,8 +67,8 @@ struct CelebrationPicker: View {
         let shape = RoundedRectangle(cornerRadius: 16)
 
         return Text(celebration.rawValue)
-            .font(.system(size: 46))
-            .frame(maxWidth: .infinity, minHeight: 90)
+            .font(.system(size: 36))
+            .frame(maxWidth: .infinity, minHeight: 64)
             .background(.quaternary, in: shape)
             .contentShape(shape)
             .overlay {

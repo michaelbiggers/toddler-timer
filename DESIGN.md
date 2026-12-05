@@ -43,11 +43,13 @@ Each numeral fades in for 120 ms, holds for 600 ms, and fades out for 180 ms, fo
 
 ### Timer controls
 
-Above the native duration pickers, show four presets labeled **10 sec**, **1 min**, **2 min**, and **5 min**. Tapping a preset updates the pickers and saves the configured duration. The caregiver can fine-tune it before tapping Start. Set durations in whole seconds. Start is disabled at zero. Display minutes and zero-padded seconds during a session, adding hours when needed. Tapping Stop while running or paused immediately ends the session and returns to Ready. The configured duration and artwork remain selected. Stop skips the celebration and requires a single tap.
+Label the setup panel **Ready!** and show the selected celebration emoji below Start. Put an icon-only Settings button in the top-right corner of the screen. Keep Customize and Shuffle side by side when they fit.
+
+Above the native duration pickers, show four presets labeled **10 sec**, **1 min**, **2 min**, and **5 min**. Leave extra space between the presets and the picker labels. Tapping a preset updates the pickers and saves the configured duration. The caregiver can fine-tune it before tapping Start. Set durations in whole seconds. Start is disabled at zero. Display minutes and zero-padded seconds during a session, adding hours when needed. Tapping Stop while running or paused immediately ends the session and returns to Ready. The configured duration and artwork remain selected. Stop skips the celebration and requires a single tap.
 
 ## Customization
 
-“Customize” opens one sheet from setup. Keep its title, tabs, and close action in view while the thumbnail grid scrolls. Give the active tile a checkmark and outline. Tapping an available choice applies it immediately. Closing returns to setup with the duration intact.
+“Customize” opens one sheet from setup. Keep its title, tabs, and close action in view while the grid scrolls. Use four columns on each tab. Give the active tile a checkmark and outline. Tapping an available choice applies it immediately. Closing returns to setup with the duration intact.
 
 - **Image.** Show illustrated subjects cropped to the portrait circle. Offer bundled illustrations only. Personal-photo import and storage are outside the release scope.
 - **Background.** Show scene-shaped thumbnails so a caregiver can judge the backdrop. Retain the current portrait when previewing a scene.
