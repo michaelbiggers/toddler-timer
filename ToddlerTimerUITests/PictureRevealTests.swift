@@ -11,6 +11,7 @@ final class PictureRevealTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = makeApp()
+        app.configureTestClock(steps: ["20", "30", "60"])
         app.launch()
 
         let ready = try scene(in: app)
@@ -20,13 +21,13 @@ final class PictureRevealTests: XCTestCase {
         XCTAssertTrue(start.quadrants.allSatisfy { $0.isClose(to: cover) })
         XCTAssertFalse(ready.quadrants.allSatisfy { $0.isClose(to: cover) })
 
-        advance("30", in: app)
+        app.advanceTestClock("30")
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "1 minute, 30 seconds")
         let quarter = try scene(in: app)
         XCTAssertEqual(quarter.quadrants.map { $0.isClose(to: cover) }, [false, true, true, true])
         XCTAssertTrue(quarter.backdrop.isClose(to: start.backdrop))
 
-        advance("30", in: app)
+        app.advanceTestClock("30")
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "1 minute")
         let half = try scene(in: app)
         XCTAssertEqual(half.quadrants.map { $0.isClose(to: cover) }, [false, false, true, true])
@@ -43,7 +44,7 @@ final class PictureRevealTests: XCTestCase {
         }
 
         app.buttons["Pause"].tap()
-        advance("20", in: app)
+        app.advanceTestClock("20")
         XCTAssertTrue(zip(try scene(in: app).quadrants, current.quadrants).allSatisfy {
             $0.isClose(to: $1)
         })
@@ -52,7 +53,7 @@ final class PictureRevealTests: XCTestCase {
             $0.isClose(to: $1)
         })
 
-        advance("60", in: app)
+        app.advanceTestClock("60")
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "0 seconds")
         XCTAssertTrue(try scene(in: app).quadrants.allSatisfy { !$0.isClose(to: cover) })
 
@@ -64,25 +65,26 @@ final class PictureRevealTests: XCTestCase {
     func testCountdownNumeralFadesWhileClockAndBackdropStaySteady() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = makeApp()
+        app.configureTestClock(steps: ["0.06", "0.599", "0.091", "20", "1"])
         app.launch()
         app.buttons["10 sec"].tap()
         app.buttons["Start"].tap()
         let empty = try cueBrightness(in: app)
         let initialBackdrop = try scene(in: app).backdrop
 
-        advance("0.06", in: app)
+        app.advanceTestClock("0.06")
         let fadingIn = try cueBrightness(in: app)
         XCTAssertGreaterThan(fadingIn, empty + 30)
 
-        advance("0.06", in: app)
+        app.advanceTestClock("0.06")
         let held = try cueBrightness(in: app)
         XCTAssertGreaterThan(held, fadingIn + 30)
         XCTAssertGreaterThan(held, 240)
 
-        advance("0.599", in: app)
+        app.advanceTestClock("0.599")
         XCTAssertEqual(try cueBrightness(in: app), held, accuracy: 5)
 
-        advance("0.091", in: app)
+        app.advanceTestClock("0.091")
         let fadingOut = try cueBrightness(in: app)
         XCTAssertEqual(fadingOut, fadingIn, accuracy: 12)
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "10 seconds")
@@ -90,17 +92,17 @@ final class PictureRevealTests: XCTestCase {
 
         app.buttons["Pause"].tap()
         XCTAssertEqual(try cueBrightness(in: app), empty, accuracy: 5)
-        advance("20", in: app)
+        app.advanceTestClock("20")
         app.buttons["Resume"].tap()
         XCTAssertEqual(try cueBrightness(in: app), fadingOut, accuracy: 5)
 
-        advance("0.091", in: app)
+        app.advanceTestClock("0.091")
         XCTAssertEqual(try cueBrightness(in: app), empty, accuracy: 5)
-        advance("0.599", in: app)
+        app.advanceTestClock("0.599")
         for remaining in stride(from: 9, through: 6, by: -1) {
             XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "\(remaining) seconds")
             XCTAssertEqual(try cueBrightness(in: app), empty, accuracy: 5)
-            advance("1", in: app)
+            app.advanceTestClock("1")
         }
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "5 seconds")
         XCTAssertGreaterThan(try cueBrightness(in: app), 240)
@@ -111,6 +113,7 @@ final class PictureRevealTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = makeApp()
         app.launchArguments += ["-reduceCelebrationMotion", "YES"]
+        app.configureTestClock(steps: ["0.899", "0.002", "0.599", "1", "0.5"])
         app.launch()
         app.buttons["10 sec"].tap()
         app.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "5")
@@ -119,16 +122,16 @@ final class PictureRevealTests: XCTestCase {
         let held = try cueBrightness(in: app)
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "5 seconds")
         XCTAssertGreaterThan(held, 240)
-        advance("0.899", in: app)
+        app.advanceTestClock("0.899")
         XCTAssertEqual(try cueBrightness(in: app), held, accuracy: 5)
-        advance("0.002", in: app)
+        app.advanceTestClock("0.002")
         XCTAssertLessThan(try cueBrightness(in: app), 80)
-        advance("0.599", in: app)
+        app.advanceTestClock("0.599")
         for remaining in stride(from: 4, through: 1, by: -1) {
             let label = remaining == 1 ? "1 second" : "\(remaining) seconds"
             XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, label)
             XCTAssertGreaterThan(try cueBrightness(in: app), 240)
-            advance(remaining == 1 ? "0.5" : "1", in: app)
+            app.advanceTestClock(remaining == 1 ? "0.5" : "1")
         }
         XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "0 seconds")
         XCTAssertTrue(app.staticTexts["Time’s up!"].exists)
@@ -175,19 +178,9 @@ final class PictureRevealTests: XCTestCase {
     private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-UITestPreferencesSuite", "PictureReveal-\(UUID().uuidString)", "-UITestClock"
+            "-UITestPreferencesSuite", "PictureReveal-\(UUID().uuidString)"
         ]
         return app
-    }
-
-    @MainActor
-    private func advance(_ seconds: String, in app: XCUIApplication) {
-        app.buttons["Test clock"].tap()
-        let alert = app.alerts["Test clock"]
-        let field = alert.textFields["Seconds to advance"]
-        field.tap()
-        field.typeText(seconds)
-        alert.buttons["Advance"].tap()
     }
 
     @MainActor

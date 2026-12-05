@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct TimerScreen: View {
     @Environment(ArtworkSubscription.self) private var subscription
@@ -6,6 +7,8 @@ struct TimerScreen: View {
     @AppStorage("selectedCelebration") private var celebration = Celebration.bow
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var sessionArtwork: (image: Artwork, background: Artwork)?
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
     @State private var showingCustomization = false
     @State private var showingSettings = false
@@ -17,9 +20,9 @@ struct TimerScreen: View {
     private let now: @MainActor () -> TimeInterval
 
     #if DEBUG
-    @State private var testTime: TimeInterval? = ProcessInfo.processInfo.arguments.contains("-UITestClock") ? 0 : nil
-    @State private var showingTestClock = false
-    @State private var testClockAdvance = ""
+    @State private var testTime: TimeInterval = 0
+    private let testClockSteps = (ProcessInfo.processInfo.environment["UITestClockSteps"] ?? "")
+        .split(separator: ",").map(String.init)
     #endif
 
     init(now: @escaping @MainActor () -> TimeInterval = Self.monotonicTime) {
@@ -28,8 +31,8 @@ struct TimerScreen: View {
 
     var body: some View {
         let sample = session.sample(at: sampledAt)
-        let image = artwork.selected(for: .image, access: subscription.access)
-        let background = artwork.selected(for: .background, access: subscription.access)
+        let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
+        let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
         TimerLayout {
             TimerPortrait(image: image, sample: sample)
         } panel: {
@@ -74,8 +77,23 @@ struct TimerScreen: View {
         .sheet(isPresented: $showingSettings) {
             TimerSettings()
         }
+        .onChange(of: subscription.access, initial: true) {
+            if session.phase == .ready {
+                artwork.replaceUnavailable(access: subscription.access)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            refresh(at: readTime())
+        }
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { refresh(at: readTime()) }
+        }
+        .onChange(of: scenePhase == .active && session.phase == .running, initial: true) {
+            UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && session.phase == .running
+        }
         .onChange(of: session.phase, announceTransition)
-        .task(id: session.phase) {
+        .task(id: scenePhase == .active ? session.phase : .ready) {
+            guard scenePhase == .active else { return }
             while !Task.isCancelled, session.phase == .running || isPlayingCelebration {
                 refresh(at: readTime())
                 try? await Task.sleep(for: .milliseconds(16))
@@ -83,20 +101,22 @@ struct TimerScreen: View {
         }
         #if DEBUG
         .overlay(alignment: .topTrailing) {
-            if testTime != nil {
-                Button("Test clock") {
-                    testClockAdvance = ""
-                    showingTestClock = true
+            if subscription.canSimulateExpiry {
+                Button("Expire artwork access", action: subscription.simulateExpiry)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if !testClockSteps.isEmpty {
+                Menu("Test clock") {
+                    ForEach(testClockSteps, id: \.self) { step in
+                        Button("Advance \(step) seconds") { advanceTestClock(by: step) }
+                    }
                 }
                 .buttonStyle(.bordered)
                 .padding(.horizontal)
             }
-        }
-        .alert("Test clock", isPresented: $showingTestClock) {
-            TextField("Seconds to advance", text: $testClockAdvance)
-                .keyboardType(.decimalPad)
-            Button("Advance", action: advanceTestClock)
-            Button("Cancel", role: .cancel) {}
         }
         #endif
     }
@@ -121,7 +141,7 @@ struct TimerScreen: View {
 
     private func readTime() -> TimeInterval {
         #if DEBUG
-        if let testTime { return testTime }
+        if !testClockSteps.isEmpty { return testTime }
         #endif
         return now()
     }
@@ -137,6 +157,15 @@ struct TimerScreen: View {
     }
 
     private func start() {
+        let replacedArtwork = artwork.replaceUnavailable(access: subscription.access)
+        if session.phase == .finished && replacedArtwork {
+            stop()
+            return
+        }
+        sessionArtwork = (
+            artwork.selected(for: .image, access: subscription.access),
+            artwork.selected(for: .background, access: subscription.access)
+        )
         let instant = readTime()
         session.start(duration: configuredDuration, at: instant)
         refresh(at: instant)
@@ -156,6 +185,8 @@ struct TimerScreen: View {
 
     private func stop() {
         session.stop()
+        sessionArtwork = nil
+        artwork.replaceUnavailable(access: subscription.access)
         refresh(at: readTime())
     }
 
@@ -174,13 +205,13 @@ struct TimerScreen: View {
     }
 
     #if DEBUG
-    private func advanceTestClock() {
-        guard let testTime, let advance = TimeInterval(testClockAdvance), advance.isFinite, advance >= 0 else {
+    private func advanceTestClock(by step: String) {
+        guard let advance = TimeInterval(step), advance.isFinite, advance >= 0 else {
             return
         }
         let instant = testTime + advance
         guard instant.isFinite else { return }
-        self.testTime = instant
+        testTime = instant
         refresh(at: instant)
     }
     #endif
@@ -208,6 +239,7 @@ struct ReadyPanel: View {
 
             Button(action: start) {
                 Text("Start")
+                    .foregroundStyle(duration == 0 ? TimerPalette.ink : .white)
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)

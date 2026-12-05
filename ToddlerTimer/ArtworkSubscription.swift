@@ -23,7 +23,7 @@ final class ArtworkSubscription {
     #endif
     private var lastUpdate: Date?
     private(set) var access: ArtworkAccess
-    private(set) var managementURL: URL?
+    private(set) var expirationDate: Date?
 
     init(bundle: Bundle = .main) {
         #if DEBUG
@@ -58,9 +58,19 @@ final class ArtworkSubscription {
     #if DEBUG
     var usesControlledStore: Bool { controlledStore != nil }
 
+    var canSimulateExpiry: Bool {
+        controlledStore != nil && access == .subscribed
+            && ProcessInfo.processInfo.arguments.contains("-UITestArtworkExpiry")
+    }
+
+    func simulateExpiry() {
+        guard canSimulateExpiry else { return }
+        record(.free, at: Date())
+    }
+
     func purchaseFromControlledStore() -> Bool {
         guard let controlledStore else { return false }
-        return record(controlledStore.purchase(), at: Date(), managementURL: nil)
+        return record(controlledStore.purchase(), at: Date())
     }
     #endif
 
@@ -78,11 +88,23 @@ final class ArtworkSubscription {
         receive(customer)
     }
 
+    func watchExpiration() async {
+        guard let expiration = expirationDate else { return }
+        while !Task.isCancelled, expirationDate == expiration {
+            let remaining = expiration.timeIntervalSinceNow
+            if remaining <= 0 {
+                // Let RevenueCat determine whether the subscription renewed or expired.
+                await refresh()
+            }
+            try? await Task.sleep(for: .seconds(remaining > 0 ? remaining : 60))
+        }
+    }
+
     @discardableResult
     func restorePurchases() async throws -> Bool {
         #if DEBUG
         if let controlledStore {
-            return record(controlledStore.restore(), at: Date(), managementURL: nil)
+            return record(controlledStore.restore(), at: Date())
         }
         #endif
         guard let purchases else { return false }
@@ -101,16 +123,21 @@ final class ArtworkSubscription {
 
     @discardableResult
     func receive(_ customer: CustomerInfo) -> Bool {
-        let receivedAccess: ArtworkAccess = customer.entitlements[Self.entitlementID]?.isActive == true
-            ? .subscribed : .free
-        return record(receivedAccess, at: customer.requestDate, managementURL: customer.managementURL)
+        let entitlement = customer.entitlements[Self.entitlementID]
+        let receivedAccess: ArtworkAccess = entitlement?.isActive == true ? .subscribed : .free
+        return record(receivedAccess, at: customer.requestDate, expirationDate: entitlement?.expirationDate)
     }
 
-    private func record(_ receivedAccess: ArtworkAccess, at date: Date, managementURL: URL?) -> Bool {
+    func manageSubscription() async throws {
+        try await purchases?.showManageSubscriptions()
+    }
+
+    @discardableResult
+    private func record(_ receivedAccess: ArtworkAccess, at date: Date, expirationDate: Date? = nil) -> Bool {
         if lastUpdate.map({ date >= $0 }) ?? true {
             lastUpdate = date
             access = receivedAccess
-            self.managementURL = managementURL
+            self.expirationDate = receivedAccess == .subscribed ? expirationDate : nil
         }
         return receivedAccess == .subscribed && access == .subscribed
     }

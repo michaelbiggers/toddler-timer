@@ -83,6 +83,79 @@ final class ArtworkSubscriptionTests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsRestoreAndExpiryPreserveTheSessionUntilLeavingFinished() {
+        let app = isolatedApp()
+        app.launchArguments += [
+            "-UITestRestorableArtworkSubscription", "-UITestArtworkExpiry"
+        ]
+        app.configureTestClock(steps: ["10"])
+        app.launch()
+
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Manage subscription"].isEnabled)
+        app.switches["Reduce celebration motion"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["10 sec"].tap()
+        app.buttons["Customize"].tap()
+        app.buttons["Celebration"].tap()
+        app.buttons["Heart"].tap()
+        app.buttons["Close"].tap()
+
+        for finishAction in ["Again", "Done"] {
+            restoreInSettings(in: app)
+
+            app.buttons["Customize"].tap()
+            app.buttons["Bear"].tap()
+            app.buttons["Background"].tap()
+            app.buttons["Sunset"].tap()
+            app.buttons["Close"].tap()
+            app.buttons["Start"].tap()
+            app.buttons["Pause"].tap()
+            app.buttons["Expire artwork access"].tap()
+            XCTAssertTrue(app.images["Bear"].exists)
+            XCTAssertTrue(app.images["Sunset"].exists)
+            app.buttons["Resume"].tap()
+            app.advanceTestClock("10")
+            XCTAssertTrue(app.buttons[finishAction].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.images["Bear"].exists)
+            XCTAssertTrue(app.images["Sunset"].exists)
+            XCTAssertTrue(app.images["Heart celebration"].exists)
+
+            app.buttons[finishAction].tap()
+            XCTAssertTrue(app.staticTexts["Ready"].exists)
+            XCTAssertTrue(app.images["Puppy"].exists)
+            XCTAssertTrue(app.images["Orchard"].exists)
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "10")
+            if finishAction == "Done" {
+                app.buttons["Start"].tap()
+                XCTAssertTrue(app.images["Puppy"].exists)
+                XCTAssertTrue(app.images["Orchard"].exists)
+                XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "10 seconds")
+                app.buttons["Stop"].tap()
+            }
+        }
+        app.terminate()
+        app.launch()
+        restoreInSettings(in: app)
+        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.images["Orchard"].exists)
+        app.buttons["Expire artwork access"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.images["Meadow"].exists)
+    }
+
+    @MainActor
+    private func restoreInSettings(in app: XCUIApplication) {
+        app.buttons["Settings"].tap()
+        app.buttons["Restore purchases"].tap()
+        let restored = app.alerts["Subscription"]
+        XCTAssertTrue(restored.staticTexts["Subscriber artwork restored."].waitForExistence(timeout: 5))
+        restored.buttons["OK"].tap()
+        app.buttons["Close"].tap()
+    }
+
+    @MainActor
     private func isolatedApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

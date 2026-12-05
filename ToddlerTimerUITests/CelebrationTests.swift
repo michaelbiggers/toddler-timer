@@ -40,6 +40,7 @@ final class CelebrationTests: XCTestCase {
     @MainActor
     func testFreeUserFinishesWithHeartAndCanClearItImmediately() {
         let app = makeApp()
+        app.configureTestClock(steps: ["10", "1.2", "4"])
         app.launch()
         chooseHeart(in: app)
         app.buttons["10 sec"].tap()
@@ -52,10 +53,10 @@ final class CelebrationTests: XCTestCase {
         XCTAssertFalse(finished.exists)
 
         app.buttons["Start"].tap()
-        advance("10", in: app)
+        app.advanceTestClock("10")
         XCTAssertTrue(finished.exists)
         XCTAssertTrue(effect.exists)
-        advance("1.2", in: app)
+        app.advanceTestClock("1.2")
         XCTAssertTrue(effect.exists)
         XCTAssertTrue(app.images["Puppy"].exists)
         XCTAssertTrue(app.buttons["Again"].isHittable)
@@ -64,12 +65,12 @@ final class CelebrationTests: XCTestCase {
         app.buttons["Again"].tap()
         XCTAssertFalse(effect.exists)
 
-        advance("10", in: app)
-        advance("4", in: app)
+        app.advanceTestClock("10")
+        app.advanceTestClock("4")
         XCTAssertFalse(effect.exists)
         XCTAssertTrue(finished.exists)
         app.buttons["Again"].tap()
-        advance("10", in: app)
+        app.advanceTestClock("10")
         XCTAssertTrue(effect.exists)
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
@@ -79,6 +80,7 @@ final class CelebrationTests: XCTestCase {
     @MainActor
     func testReducedMotionSurvivesShuffleAndRelaunchAndKeepsAStillCelebration() {
         let app = makeApp()
+        app.configureTestClock(steps: ["10", "5"])
         app.launch()
         app.buttons["Settings"].tap()
         let motion = app.switches["Reduce celebration motion"]
@@ -100,10 +102,10 @@ final class CelebrationTests: XCTestCase {
 
         app.buttons["10 sec"].tap()
         app.buttons["Start"].tap()
-        advance("10", in: app)
+        app.advanceTestClock("10")
         let effect = app.images["Heart celebration"]
         XCTAssertTrue(effect.exists)
-        advance("5", in: app)
+        app.advanceTestClock("5")
         XCTAssertTrue(effect.exists)
         XCTAssertTrue(app.staticTexts["Time’s up!"].exists)
         attachScreen(named: "Still hearts with reduced motion")
@@ -119,16 +121,6 @@ final class CelebrationTests: XCTestCase {
     }
 
     @MainActor
-    private func advance(_ seconds: String, in app: XCUIApplication) {
-        app.buttons["Test clock"].tap()
-        let alert = app.alerts["Test clock"]
-        let field = alert.textFields["Seconds to advance"]
-        field.tap()
-        field.typeText(seconds)
-        alert.buttons["Advance"].tap()
-    }
-
-    @MainActor
     private func attachScreen(named name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -139,7 +131,7 @@ final class CelebrationTests: XCTestCase {
     @MainActor
     private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-UITestPreferencesSuite", "CelebrationTests.\(UUID())", "-UITestClock"]
+        app.launchArguments = ["-UITestPreferencesSuite", "CelebrationTests.\(UUID())"]
         return app
     }
 

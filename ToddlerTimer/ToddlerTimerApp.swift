@@ -18,6 +18,9 @@ struct ToddlerTimerApp: App {
                         await subscription.refresh()
                     }
                 }
+                .task(id: scenePhase == .active ? subscription.expirationDate : nil) {
+                    if scenePhase == .active { await subscription.watchExpiration() }
+                }
         }
     }
 }

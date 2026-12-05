@@ -89,6 +89,16 @@ final class ArtworkSelection {
         preferences.set(artwork.id, forKey: artwork.kind.preferenceKey)
     }
 
+    @discardableResult
+    func replaceUnavailable(access: ArtworkAccess) -> Bool {
+        guard access == .free else { return false }
+        let unavailable = [image, background].filter { !access.permits($0) }
+        for artwork in unavailable {
+            select(artwork.kind.starter, access: access)
+        }
+        return !unavailable.isEmpty
+    }
+
     func shuffle(access: ArtworkAccess) {
         let images = ArtworkCatalog.choices(for: .image).filter(access.permits)
         let backgrounds = ArtworkCatalog.choices(for: .background).filter(access.permits)

@@ -40,6 +40,7 @@ final class TimerControlsTests: XCTestCase {
     @MainActor
     func testTimerAtTwoMinutesTwentyFiveSecondsCanPauseResumeStopFinishAndReplay() {
         let app = makeApp()
+        app.configureTestClock(steps: ["50.5", "60", "4.5", "144.5", "0.5", "1", "145"])
         app.launch()
         let ready = app.staticTexts["Ready"]
         let running = app.staticTexts["Running"]
@@ -53,17 +54,17 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(remaining.value as? String, "2 minutes, 25 seconds")
         XCTAssertFalse(app.buttons["2 min"].exists)
 
-        advance("50.5", in: app)
+        app.advanceTestClock("50.5")
         XCTAssertEqual(remaining.value as? String, "1 minute, 35 seconds")
         app.buttons["Pause"].tap()
         XCTAssertTrue(paused.exists)
-        advance("60", in: app)
+        app.advanceTestClock("60")
         XCTAssertEqual(remaining.value as? String, "1 minute, 35 seconds")
 
         app.buttons["Resume"].tap()
         XCTAssertTrue(running.exists)
         XCTAssertEqual(remaining.value as? String, "1 minute, 35 seconds")
-        advance("4.5", in: app)
+        app.advanceTestClock("4.5")
         XCTAssertEqual(remaining.value as? String, "1 minute, 30 seconds")
 
         app.buttons["Stop"].tap()
@@ -77,18 +78,18 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "25")
 
         app.buttons["Start"].tap()
-        advance("144.5", in: app)
+        app.advanceTestClock("144.5")
         XCTAssertEqual(remaining.value as? String, "1 second")
-        advance("0.5", in: app)
+        app.advanceTestClock("0.5")
         XCTAssertTrue(finished.exists)
         XCTAssertEqual(remaining.value as? String, "0 seconds")
-        advance("1", in: app)
+        app.advanceTestClock("1")
         XCTAssertTrue(finished.exists)
 
         app.buttons["Again"].tap()
         XCTAssertTrue(running.exists)
         XCTAssertEqual(remaining.value as? String, "2 minutes, 25 seconds")
-        advance("145", in: app)
+        app.advanceTestClock("145")
         app.buttons["Done"].tap()
         XCTAssertTrue(ready.exists)
     }
@@ -97,18 +98,8 @@ final class TimerControlsTests: XCTestCase {
     private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-UITestPreferencesSuite", "TimerControls-\(UUID().uuidString)", "-UITestClock"
+            "-UITestPreferencesSuite", "TimerControls-\(UUID().uuidString)"
         ]
         return app
-    }
-
-    @MainActor
-    private func advance(_ seconds: String, in app: XCUIApplication) {
-        app.buttons["Test clock"].tap()
-        let alert = app.alerts["Test clock"]
-        let field = alert.textFields["Seconds to advance"]
-        field.tap()
-        field.typeText(seconds)
-        alert.buttons["Advance"].tap()
     }
 }

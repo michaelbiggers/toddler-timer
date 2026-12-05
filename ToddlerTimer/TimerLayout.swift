@@ -57,6 +57,7 @@ struct TimerLayout<Portrait: View, Panel: View>: View {
                     panel
                         .multilineTextAlignment(.center)
                         .foregroundStyle(TimerPalette.ink)
+                        .environment(\.colorScheme, .light)
                         .padding(.horizontal, 20)
                         .padding(.top, overlap + 16)
                         .padding(.bottom, 24)
