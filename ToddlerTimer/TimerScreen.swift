@@ -1,18 +1,31 @@
 import SwiftUI
 
 struct TimerScreen: View {
+    @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
+    @State private var showingCustomization = false
+
     var body: some View {
         TimerLayout {
-            Image("Puppy", label: Text("Puppy"))
+            Image(artwork.image.asset, label: Text(artwork.image.name))
                 .resizable()
                 .scaledToFill()
         } panel: {
-            ReadyPanel()
+            VStack(spacing: 12) {
+                ReadyPanel()
+
+                ArtworkSetupActions(
+                    customize: { showingCustomization = true },
+                    shuffle: artwork.shuffle
+                )
+            }
         }
         .background {
-            TimerBackdrop(asset: "Orchard", label: "Orchard")
+            TimerBackdrop(asset: artwork.background.asset, label: artwork.background.name)
         }
         .tint(Color.accentColor)
+        .sheet(isPresented: $showingCustomization) {
+            ArtworkCustomization(selection: artwork)
+        }
     }
 }
 
