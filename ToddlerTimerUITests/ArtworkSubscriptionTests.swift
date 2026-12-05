@@ -49,6 +49,40 @@ final class ArtworkSubscriptionTests: XCTestCase {
     }
 
     @MainActor
+    func testRestoringOnAFreshSetupSelectsBearAndUnlocksBothCategories() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestRestorableArtworkSubscription"]
+        app.launch()
+        XCTAssertTrue(app.images["Puppy"].exists)
+
+        app.buttons["Customize"].tap()
+        let bear = app.buttons["Bear, Locked"]
+        XCTAssertTrue(bear.waitForExistence(timeout: 5))
+        bear.tap()
+        let restore = app.buttons["Restore purchases"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        restore.tap()
+
+        let unlockedBear = app.buttons["Bear"]
+        XCTAssertTrue(unlockedBear.waitForExistence(timeout: 5))
+        XCTAssertTrue(unlockedBear.isSelected)
+        XCTAssertTrue(app.buttons["Bunny"].exists)
+        app.scrollViews.firstMatch.swipeUp()
+        XCTAssertTrue(app.buttons["Kitten"].exists)
+
+        app.buttons["Background"].tap()
+        XCTAssertTrue(app.buttons["Sunset"].exists)
+        XCTAssertTrue(app.buttons["Beach"].exists)
+        app.scrollViews.firstMatch.swipeUp()
+        XCTAssertTrue(app.buttons["Snowy Woods"].exists)
+        XCTAssertTrue(app.buttons["Orchard"].isSelected)
+
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.images["Bear"].exists)
+        XCTAssertTrue(app.images["Orchard"].exists)
+    }
+
+    @MainActor
     private func isolatedApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

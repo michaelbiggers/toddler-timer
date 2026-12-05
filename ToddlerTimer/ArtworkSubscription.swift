@@ -28,7 +28,9 @@ final class ArtworkSubscription {
     init(bundle: Bundle = .main) {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        controlledStore = arguments.contains("-UITestArtworkSubscription") ? ControlledArtworkStore() : nil
+        controlledStore = arguments.contains("-UITestArtworkSubscription")
+            ? ControlledArtworkStore(hasRestorableSubscription: arguments.contains("-UITestRestorableArtworkSubscription"))
+            : nil
         if controlledStore != nil {
             purchases = nil
             access = .free
@@ -78,6 +80,11 @@ final class ArtworkSubscription {
 
     @discardableResult
     func restorePurchases() async throws -> Bool {
+        #if DEBUG
+        if let controlledStore {
+            return record(controlledStore.restore(), at: Date(), managementURL: nil)
+        }
+        #endif
         guard let purchases else { return false }
         let customer = try await purchases.restorePurchases()
         return receive(customer)
@@ -111,8 +118,14 @@ final class ArtworkSubscription {
 
 #if DEBUG
 private struct ControlledArtworkStore {
+    let hasRestorableSubscription: Bool
+
     func purchase() -> ArtworkAccess {
         .subscribed
+    }
+
+    func restore() -> ArtworkAccess {
+        hasRestorableSubscription ? .subscribed : .free
     }
 }
 #endif

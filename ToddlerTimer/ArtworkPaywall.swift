@@ -39,8 +39,15 @@ struct ArtworkPaywall: View {
     private var content: some View {
         #if DEBUG
         if subscription.usesControlledStore {
-            Button("Subscribe") { finish(active: subscription.purchaseFromControlledStore()) }
-                .buttonStyle(.borderedProminent)
+            VStack(spacing: 12) {
+                Button("Subscribe") { finish(active: subscription.purchaseFromControlledStore()) }
+                    .buttonStyle(.borderedProminent)
+                Button("Restore purchases") {
+                    Task {
+                        finish(active: (try? await subscription.restorePurchases()) == true)
+                    }
+                }
+            }
         } else {
             hostedPaywall
         }
