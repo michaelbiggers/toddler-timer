@@ -13,21 +13,7 @@ struct ArtworkPaywall: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if let offering {
-                    PaywallView(offering: offering)
-                        .onPurchaseCompleted { customer in finish(with: customer) }
-                        .onRestoreCompleted { customer in finish(with: customer) }
-                } else if loading {
-                    ProgressView("Loading subscription")
-                } else {
-                    ContentUnavailableView(
-                        "Subscription unavailable",
-                        systemImage: "lock",
-                        description: Text("Try again later. The free artwork and timer are still available.")
-                    )
-                }
-            }
+            content
             .navigationTitle("Subscriber artwork")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -38,6 +24,9 @@ struct ArtworkPaywall: View {
             }
         }
         .task {
+            #if DEBUG
+            if subscription.usesControlledStore { return }
+            #endif
             offering = try? await subscription.currentOffering()
             loading = false
         }
@@ -46,8 +35,39 @@ struct ArtworkPaywall: View {
         }
     }
 
-    private func finish(with customer: CustomerInfo) {
-        guard subscription.receive(customer) else {
+    @ViewBuilder
+    private var content: some View {
+        #if DEBUG
+        if subscription.usesControlledStore {
+            Button("Subscribe") { finish(active: subscription.purchaseFromControlledStore()) }
+                .buttonStyle(.borderedProminent)
+        } else {
+            hostedPaywall
+        }
+        #else
+        hostedPaywall
+        #endif
+    }
+
+    @ViewBuilder
+    private var hostedPaywall: some View {
+        if let offering {
+            PaywallView(offering: offering)
+                .onPurchaseCompleted { customer in finish(active: subscription.receive(customer)) }
+                .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
+        } else if loading {
+            ProgressView("Loading subscription")
+        } else {
+            ContentUnavailableView(
+                "Subscription unavailable",
+                systemImage: "lock",
+                description: Text("Try again later. The free artwork and timer are still available.")
+            )
+        }
+    }
+
+    private func finish(active: Bool) {
+        guard active else {
             inactiveSubscription = true
             return
         }

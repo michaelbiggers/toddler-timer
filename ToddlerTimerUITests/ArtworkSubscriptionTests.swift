@@ -24,6 +24,31 @@ final class ArtworkSubscriptionTests: XCTestCase {
     }
 
     @MainActor
+    func testPurchasingAppliesTheRequestedBackgroundAndUnlocksShuffle() {
+        let app = isolatedApp()
+        app.launch()
+
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.buttons["Customize"].tap()
+        app.buttons["Background"].tap()
+        app.buttons["Sunset, Locked"].tap()
+        app.buttons["Subscribe"].tap()
+        let sunset = app.buttons["Sunset"]
+        XCTAssertTrue(sunset.waitForExistence(timeout: 5))
+        XCTAssertTrue(sunset.isSelected)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.images["Sunset"].exists)
+        XCTAssertTrue(app.images["Fox"].exists)
+
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.images["Kitten"].exists)
+        XCTAssertTrue(app.images["Snowy Woods"].exists)
+    }
+
+    @MainActor
     private func isolatedApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

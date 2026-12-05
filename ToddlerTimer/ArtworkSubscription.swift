@@ -18,11 +18,23 @@ final class ArtworkSubscription {
     private static let entitlementID = "subscriber_artwork"
 
     private let purchases: Purchases?
+    #if DEBUG
+    private let controlledStore: ControlledArtworkStore?
+    #endif
     private var lastUpdate: Date?
     private(set) var access: ArtworkAccess
     private(set) var managementURL: URL?
 
     init(bundle: Bundle = .main) {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        controlledStore = arguments.contains("-UITestArtworkSubscription") ? ControlledArtworkStore() : nil
+        if controlledStore != nil {
+            purchases = nil
+            access = .free
+            return
+        }
+        #endif
         let key = (bundle.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if key.isEmpty || key.hasPrefix("$(") {
@@ -34,7 +46,21 @@ final class ArtworkSubscription {
         }
     }
 
-    var isConfigured: Bool { purchases != nil }
+    var isConfigured: Bool {
+        #if DEBUG
+        if controlledStore != nil { return true }
+        #endif
+        return purchases != nil
+    }
+
+    #if DEBUG
+    var usesControlledStore: Bool { controlledStore != nil }
+
+    func purchaseFromControlledStore() -> Bool {
+        guard let controlledStore else { return false }
+        return record(controlledStore.purchase(), at: Date(), managementURL: nil)
+    }
+    #endif
 
     func watchStoreUpdates() async {
         guard let purchases else { return }
@@ -68,12 +94,25 @@ final class ArtworkSubscription {
 
     @discardableResult
     func receive(_ customer: CustomerInfo) -> Bool {
-        let isActive = customer.entitlements[Self.entitlementID]?.isActive == true
-        if lastUpdate.map({ customer.requestDate >= $0 }) ?? true {
-            lastUpdate = customer.requestDate
-            access = isActive ? .subscribed : .free
-            managementURL = customer.managementURL
+        let receivedAccess: ArtworkAccess = customer.entitlements[Self.entitlementID]?.isActive == true
+            ? .subscribed : .free
+        return record(receivedAccess, at: customer.requestDate, managementURL: customer.managementURL)
+    }
+
+    private func record(_ receivedAccess: ArtworkAccess, at date: Date, managementURL: URL?) -> Bool {
+        if lastUpdate.map({ date >= $0 }) ?? true {
+            lastUpdate = date
+            access = receivedAccess
+            self.managementURL = managementURL
         }
-        return isActive && access == .subscribed
+        return receivedAccess == .subscribed && access == .subscribed
     }
 }
+
+#if DEBUG
+private struct ControlledArtworkStore {
+    func purchase() -> ArtworkAccess {
+        .subscribed
+    }
+}
+#endif

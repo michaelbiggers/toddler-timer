@@ -99,7 +99,14 @@ final class ArtworkSelection {
         }
         let alternatives = pairs.filter { $0.image != image || $0.background != background }
 
-        guard let pair = alternatives.randomElement() else { return }
+        #if DEBUG
+        let useLastPair = ProcessInfo.processInfo.arguments.contains("-UITestArtworkSubscription")
+        let chosenPair = useLastPair ? alternatives.last : alternatives.randomElement()
+        #else
+        let chosenPair = alternatives.randomElement()
+        #endif
+
+        guard let pair = chosenPair else { return }
         select(pair.image, access: access)
         select(pair.background, access: access)
     }
