@@ -3,7 +3,15 @@ import SwiftUI
 struct ArtworkCustomization: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var category = Artwork.Kind.image
+    @State private var category = Category.image
+
+    private enum Category: String, CaseIterable, Identifiable {
+        case image = "Image"
+        case background = "Background"
+        case celebration = "Celebration"
+
+        var id: Self { self }
+    }
 
     let selection: ArtworkSelection
 
@@ -18,14 +26,11 @@ struct ArtworkCustomization: View {
                 Divider()
 
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 20) {
-                        ForEach(ArtworkCatalog.choices(for: category)) { artwork in
-                            ArtworkTile(
-                                artwork: artwork,
-                                isSelected: selection.selected(for: category) == artwork
-                            ) {
-                                selection.select(artwork)
-                            }
+                    Group {
+                        switch category {
+                        case .image: artworkGrid(for: .image)
+                        case .background: artworkGrid(for: .background)
+                        case .celebration: CelebrationPicker()
                         }
                     }
                     .padding(20)
@@ -45,6 +50,19 @@ struct ArtworkCustomization: View {
         }
     }
 
+    private func artworkGrid(for kind: Artwork.Kind) -> some View {
+        LazyVGrid(columns: columns, spacing: 20) {
+            ForEach(ArtworkCatalog.choices(for: kind)) { artwork in
+                ArtworkTile(
+                    artwork: artwork,
+                    isSelected: selection.selected(for: kind) == artwork
+                ) {
+                    selection.select(artwork)
+                }
+            }
+        }
+    }
+
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 190 : 130), spacing: 16)]
     }
@@ -53,7 +71,7 @@ struct ArtworkCustomization: View {
     private var categories: some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(spacing: 8) {
-                ForEach(Artwork.Kind.allCases) { kind in
+                ForEach(Category.allCases) { kind in
                     Button {
                         category = kind
                     } label: {
@@ -72,8 +90,8 @@ struct ArtworkCustomization: View {
                 }
             }
         } else {
-            Picker("Artwork category", selection: $category) {
-                ForEach(Artwork.Kind.allCases) { kind in
+            Picker("Customize category", selection: $category) {
+                ForEach(Category.allCases) { kind in
                     Text(kind.rawValue).tag(kind)
                 }
             }
