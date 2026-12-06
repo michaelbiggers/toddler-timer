@@ -13,14 +13,20 @@ struct ArtworkPaywall: View {
 
     var body: some View {
         NavigationStack {
-            content
-            .navigationTitle("Subscriber artwork")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Close") { dismiss() }
-                        .accessibilityLabel("Close offer")
-                }
+            if let offering {
+                PaywallView(offering: offering)
+                    .onPurchaseCompleted { customer in finish(active: subscription.receive(customer)) }
+                    .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
+            } else {
+                fallbackContent
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button { dismiss() } label: {
+                                Image(systemName: "xmark")
+                            }
+                            .accessibilityLabel("Close offer")
+                        }
+                    }
             }
         }
         .task {
@@ -36,7 +42,7 @@ struct ArtworkPaywall: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private var fallbackContent: some View {
         #if DEBUG
         if subscription.usesControlledStore {
             VStack(spacing: 12) {
@@ -49,20 +55,16 @@ struct ArtworkPaywall: View {
                 }
             }
         } else {
-            hostedPaywall
+            offeringStatus
         }
         #else
-        hostedPaywall
+        offeringStatus
         #endif
     }
 
     @ViewBuilder
-    private var hostedPaywall: some View {
-        if let offering {
-            PaywallView(offering: offering)
-                .onPurchaseCompleted { customer in finish(active: subscription.receive(customer)) }
-                .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
-        } else if loading {
+    private var offeringStatus: some View {
+        if loading {
             ProgressView("Loading subscription")
         } else {
             ContentUnavailableView(

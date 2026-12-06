@@ -15,8 +15,10 @@ final class ArtworkSubscriptionTests: XCTestCase {
         let bear = app.buttons["Bear, Locked"]
         XCTAssertTrue(bear.waitForExistence(timeout: 5))
         bear.tap()
-        XCTAssertTrue(app.navigationBars["Subscriber artwork"].waitForExistence(timeout: 5))
-        app.buttons["Close offer"].tap()
+        let closeOffer = app.buttons["Close offer"]
+        XCTAssertTrue(closeOffer.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars["Subscriber artwork"].exists)
+        closeOffer.tap()
         XCTAssertTrue(app.buttons["Fox"].isSelected)
         XCTAssertFalse(bear.isSelected)
         app.buttons["Close"].tap()
