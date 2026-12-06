@@ -1,0 +1,991 @@
+{
+  "schemaVersion": 3,
+  "appName": "Two More Minutes",
+  "themeId": "warm-editorial",
+  "fontId": "avenir-next",
+  "connectedCanvas": true,
+  "locales": [
+    "en"
+  ],
+  "locale": "en",
+  "device": "ipad",
+  "orientation": "portrait",
+  "appIcon": "/app-icon.png",
+  "slidesByDevice": {
+    "iphone": [
+      {
+        "id": "iphone-reveal",
+        "layout": "hero",
+        "label": {
+          "en": "Two More Minutes"
+        },
+        "headline": {
+          "en": "A timer your \nchild can see."
+        },
+        "screenshot": "/screenshots/iphone/reveal.png",
+        "backgroundColor": "#FFF3D3",
+        "inverted": false,
+        "typography": {
+          "headlineScale": 0.96
+        },
+        "transforms": {
+          "caption": {
+            "x": 46.2,
+            "y": 92,
+            "width": 1227.6000000000001,
+            "height": 602.28,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 123.01680672268908,
+            "y": 541.4453781512589,
+            "width": 1082,
+            "height": 2204,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Meadow.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 1320,
+              "height": 2868,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "top",
+              "amount": 100
+            }
+          }
+        ]
+      },
+      {
+        "id": "iphone-ready",
+        "layout": "device-top",
+        "label": {
+          "en": ""
+        },
+        "headline": {
+          "en": "Choose how long to wait.\nTap to start."
+        },
+        "screenshot": "/screenshots/iphone/ready.png",
+        "backgroundColor": "#CBECE4",
+        "inverted": false,
+        "typography": {
+          "headlineScale": 0.96
+        },
+        "transforms": {
+          "caption": {
+            "x": 46.2,
+            "y": 2294,
+            "width": 1227.6000000000001,
+            "height": 602.28,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 158,
+            "y": 115,
+            "width": 1003,
+            "height": 2043,
+            "rotation": -3,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Beach.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 1320,
+              "height": 2868,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "bottom",
+              "amount": 100
+            }
+          }
+        ]
+      },
+      {
+        "id": "iphone-pictures",
+        "layout": "device-bottom",
+        "label": {},
+        "headline": {
+          "en": "Pick a friend\nto watch for"
+        },
+        "screenshot": "/screenshots/iphone/pictures.png",
+        "backgroundColor": "#254D49",
+        "inverted": true,
+        "typography": {
+          "headlineScale": 0.96
+        },
+        "transforms": {
+          "caption": {
+            "x": 46.2,
+            "y": 92,
+            "width": 1227.6000000000001,
+            "height": 602.28,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 99,
+            "y": 547.5798319327719,
+            "width": 1122,
+            "height": 2285,
+            "rotation": 2,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Orchard.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 1320,
+              "height": 2868,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "top",
+              "amount": 100
+            }
+          }
+        ]
+      },
+      {
+        "id": "iphone-celebrations",
+        "layout": "hero",
+        "label": {
+          "en": ""
+        },
+        "headline": {
+          "en": "Finish with a\nlittle celebration"
+        },
+        "screenshot": "/screenshots/iphone/celebrations.png",
+        "backgroundColor": "#FFE0C9",
+        "inverted": false,
+        "typography": {
+          "headlineScale": 0.96
+        },
+        "transforms": {
+          "caption": {
+            "x": 46.2,
+            "y": 92,
+            "width": 1227.6000000000001,
+            "height": 602.28,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 147.98319327731042,
+            "y": 559.5798319327724,
+            "width": 1016,
+            "height": 2069,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Sunset.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 1320,
+              "height": 2868,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "top",
+              "amount": 100
+            }
+          }
+        ]
+      }
+    ],
+    "android": [
+      {
+        "id": "s_mxc81j89_5",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Sell one\nidea per slide."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_6",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Your headline\nlives here."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_7",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Show two\nscreens at once."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxc81j89_8",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Flip the contrast\nfor visual rhythm."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxc81j89_9",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "ipad": [
+      {
+        "id": "ipad-reveal",
+        "layout": "hero",
+        "label": {
+          "en": "Two More Minutes"
+        },
+        "headline": {
+          "en": "A timer your \nchild can see."
+        },
+        "screenshot": "/screenshots/ipad/reveal.png",
+        "backgroundColor": "#FFF3D3",
+        "inverted": false,
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "caption": {
+            "x": 72.24000000000001,
+            "y": 88,
+            "width": 1919.5200000000002,
+            "height": 577.92,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 227,
+            "y": 674,
+            "width": 1610,
+            "height": 2091,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Meadow.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 2064,
+              "height": 2752,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "top",
+              "amount": 100
+            }
+          }
+        ]
+      },
+      {
+        "id": "ipad-ready",
+        "layout": "device-top",
+        "label": {
+          "en": ""
+        },
+        "headline": {
+          "en": "Choose how long to wait.\nTap to start."
+        },
+        "screenshot": "/screenshots/ipad/ready.png",
+        "backgroundColor": "#CBECE4",
+        "inverted": false,
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "caption": {
+            "x": 72.24000000000001,
+            "y": 2202,
+            "width": 1919.5200000000002,
+            "height": 577.92,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 278,
+            "y": 55,
+            "width": 1507,
+            "height": 1957,
+            "rotation": -3,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Beach.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 2064,
+              "height": 2752,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "bottom",
+              "amount": 100
+            }
+          }
+        ]
+      },
+      {
+        "id": "ipad-pictures",
+        "layout": "device-bottom",
+        "label": {
+          "en": ""
+        },
+        "headline": {
+          "en": "Pick a friend\nto watch for"
+        },
+        "screenshot": "/screenshots/ipad/pictures.png",
+        "backgroundColor": "#254D49",
+        "inverted": true,
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "caption": {
+            "x": 72.24000000000001,
+            "y": 88,
+            "width": 1919.5200000000002,
+            "height": 577.92,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 206,
+            "y": 590,
+            "width": 1651,
+            "height": 2144,
+            "rotation": 2,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Orchard.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 2064,
+              "height": 2752,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "top",
+              "amount": 100
+            }
+          }
+        ]
+      },
+      {
+        "id": "ipad-celebrations",
+        "layout": "hero",
+        "label": {
+          "en": ""
+        },
+        "headline": {
+          "en": "Finish with a\nlittle celebration"
+        },
+        "screenshot": "/screenshots/ipad/celebrations.png",
+        "backgroundColor": "#FFE0C9",
+        "inverted": false,
+        "typography": {
+          "headlineScale": 0.8
+        },
+        "transforms": {
+          "caption": {
+            "x": 72.24000000000001,
+            "y": 88,
+            "width": 1919.5200000000002,
+            "height": 577.92,
+            "rotation": 0,
+            "zIndex": 4
+          },
+          "device": {
+            "x": 248,
+            "y": 660,
+            "width": 1569,
+            "height": 2038,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        },
+        "imageElements": [
+          {
+            "id": "landscape",
+            "src": "/scenes/Sunset.png",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "width": 2064,
+              "height": 2752,
+              "rotation": 0,
+              "zIndex": 1
+            },
+            "fit": "cover",
+            "fade": {
+              "edge": "top",
+              "amount": 100
+            }
+          }
+        ]
+      }
+    ],
+    "tvos": [
+      {
+        "id": "s_mxc81j89_d",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nthe living room."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_e",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_f",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxc81j89_g",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "watchos": [
+      {
+        "id": "s_mxc81j89_h",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "On your\nwrist."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_i",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One glance.\nDone."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_j",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Always\nwith you."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "carplay": [
+      {
+        "id": "s_mxc81j89_k",
+        "layout": "split-landscape",
+        "label": {
+          "en": "CARPLAY"
+        },
+        "headline": {
+          "en": "Eyes on\nthe road."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_l",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Everything, one tap away."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_m",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Made for every drive."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "mac": [
+      {
+        "id": "s_mxc81j89_n",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nyour Mac."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_o",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Everything in\none window."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_p",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "One shortcut away."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxc81j89_q",
+        "layout": "two-devices",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Work across windows."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxc81j89_r",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "android-7": [
+      {
+        "id": "s_mxc81j89_s",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Pocket-sized\npower."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_t",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Wide canvas,\nbigger ideas."
+        },
+        "screenshot": ""
+      }
+    ],
+    "android-10": [
+      {
+        "id": "s_mxc81j89_u",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Made for\nthe big screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_v",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "Wide canvas,\nbigger ideas."
+        },
+        "screenshot": ""
+      }
+    ],
+    "feature-graphic": [
+      {
+        "id": "s_mxc81j89_w",
+        "layout": "feature-graphic",
+        "label": {},
+        "headline": {
+          "en": "Your tagline goes here."
+        },
+        "screenshot": ""
+      }
+    ],
+    "duo-outer": [
+      {
+        "id": "s_mxc81j89_x",
+        "layout": "hero",
+        "label": {
+          "en": "MEET YOUR APP"
+        },
+        "headline": {
+          "en": "Everything,\none hand."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_y",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_z",
+        "layout": "two-devices",
+        "label": {
+          "en": "OPEN IT"
+        },
+        "headline": {
+          "en": "Open it for\nthe full view."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxc81j89_10",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxc81j89_11",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so\nmuch more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "duo-outer-landscape": [
+      {
+        "id": "s_mxc81j89_12",
+        "layout": "hero",
+        "label": {
+          "en": "TURN IT"
+        },
+        "headline": {
+          "en": "Made for the wide view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_13",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_14",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "duo-inner": [
+      {
+        "id": "s_mxc81j89_15",
+        "layout": "hero",
+        "label": {
+          "en": "UNFOLD IT"
+        },
+        "headline": {
+          "en": "Room for\nthe whole view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_16",
+        "layout": "device-bottom",
+        "label": {
+          "en": "FEATURE 01"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_17",
+        "layout": "two-devices",
+        "label": {
+          "en": "FOLDED + OPEN"
+        },
+        "headline": {
+          "en": "Turn it, open it,\nkeep going."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxc81j89_18",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "Flip the contrast."
+        },
+        "screenshot": "",
+        "inverted": true
+      }
+    ],
+    "duo-inner-landscape": [
+      {
+        "id": "s_mxc81j89_19",
+        "layout": "hero",
+        "label": {
+          "en": "UNFOLD IT"
+        },
+        "headline": {
+          "en": "Lead with the two-pane view."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_1a",
+        "layout": "two-devices",
+        "label": {
+          "en": "FOLDED + OPEN"
+        },
+        "headline": {
+          "en": "Same moment, closed and open."
+        },
+        "screenshot": "",
+        "screenshotSecondary": ""
+      },
+      {
+        "id": "s_mxc81j89_1b",
+        "layout": "split-landscape",
+        "label": {
+          "en": "FEATURE 02"
+        },
+        "headline": {
+          "en": "One idea\nper screen."
+        },
+        "screenshot": ""
+      },
+      {
+        "id": "s_mxc81j89_1c",
+        "layout": "device-top",
+        "label": {
+          "en": "FEATURE 03"
+        },
+        "headline": {
+          "en": "Show what only the wide screen can."
+        },
+        "screenshot": "",
+        "inverted": true
+      },
+      {
+        "id": "s_mxc81j89_1d",
+        "layout": "no-device",
+        "label": {
+          "en": "MORE"
+        },
+        "headline": {
+          "en": "And so much more."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-universal": [
+      {
+        "id": "s_mxc81j89_1e",
+        "layout": "split-landscape",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Your app,\nat a glance."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-header": [
+      {
+        "id": "s_mxc81j89_1f",
+        "layout": "split-landscape",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Your app,\nat a glance."
+        },
+        "screenshot": ""
+      }
+    ],
+    "creative-search": [
+      {
+        "id": "s_mxc81j89_1g",
+        "layout": "split-landscape",
+        "label": {
+          "en": "NEW"
+        },
+        "headline": {
+          "en": "Your app,\nat a glance."
+        },
+        "screenshot": ""
+      }
+    ]
+  },
+  "scene": {
+    "backdrop": "solid",
+    "span": false,
+    "decoration": "none",
+    "shadow": 24,
+    "glow": 0,
+    "tilt": 0,
+    "headlineWeight": 700,
+    "headlineScale": 1,
+    "headlineCase": "as-typed",
+    "captionAlign": "center"
+  }
+}
