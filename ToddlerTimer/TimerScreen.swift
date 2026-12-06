@@ -1,19 +1,28 @@
 import SwiftUI
+import UIKit
 
 struct TimerScreen: View {
+    @Environment(ArtworkSubscription.self) private var subscription
     @AppStorage("configuredDuration") private var configuredDuration = 120
+    @AppStorage("selectedCelebration") private var celebration = Celebration.bow
+    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var sessionArtwork: (image: Artwork, background: Artwork)?
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
     @State private var showingCustomization = false
+    @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
+    @State private var celebrationStartedAt: TimeInterval?
 
     private static let clockOrigin = ContinuousClock.now
     private let now: @MainActor () -> TimeInterval
 
     #if DEBUG
-    @State private var testTime: TimeInterval? = ProcessInfo.processInfo.arguments.contains("-UITestClock") ? 0 : nil
-    @State private var showingTestClock = false
-    @State private var testClockAdvance = ""
+    @State private var testTime: TimeInterval = 0
+    private let testClockSteps = (ProcessInfo.processInfo.environment["UITestClockSteps"] ?? "")
+        .split(separator: ",").map(String.init)
     #endif
 
     init(now: @escaping @MainActor () -> TimeInterval = Self.monotonicTime) {
@@ -22,17 +31,17 @@ struct TimerScreen: View {
 
     var body: some View {
         let sample = session.sample(at: sampledAt)
+        let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
+        let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
         TimerLayout {
-            Image(artwork.image.asset, label: Text(artwork.image.name))
-                .resizable()
-                .scaledToFill()
+            TimerPortrait(image: image, sample: sample)
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, start: start)
+                    ReadyPanel(duration: $configuredDuration, celebration: celebration, start: start)
                     ArtworkSetupActions(
                         customize: { showingCustomization = true },
-                        shuffle: artwork.shuffle
+                        shuffle: { artwork.shuffle(access: subscription.access) }
                     )
                 }
             } else {
@@ -42,42 +51,104 @@ struct TimerScreen: View {
                     start: start,
                     pause: pause,
                     resume: resume,
-                    stop: { session.stop() }
+                    stop: stop
                 )
             }
         }
         .background {
-            TimerBackdrop(asset: artwork.background.asset, label: artwork.background.name)
+            if let celebrationElapsed, reduceMotion || celebrationElapsed < CelebrationEffect.duration {
+                CelebrationEffect(
+                    celebration: celebration,
+                    elapsed: celebrationElapsed,
+                    reduceMotion: reduceMotion,
+                    accessibilityName: Text("\(Text(celebration.name)) celebration")
+                )
+                .ignoresSafeArea()
+            }
+        }
+        .background {
+            TimerBackdrop(asset: background.asset, label: background.name)
+        }
+        .overlay(alignment: .topTrailing) {
+            if sample.phase == .ready {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                        .labelStyle(.iconOnly)
+                        .font(.title3.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .foregroundStyle(TimerPalette.ink)
+                        .background(TimerPalette.panel, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+                .padding(.trailing, 16)
+            }
         }
         .tint(Color.accentColor)
         .sheet(isPresented: $showingCustomization) {
             ArtworkCustomization(selection: artwork)
         }
+        .sheet(isPresented: $showingSettings) {
+            TimerSettings()
+        }
+        .onChange(of: subscription.access, initial: true) {
+            if session.phase == .ready {
+                artwork.replaceUnavailable(access: subscription.access)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            refresh(at: readTime())
+        }
+        .onChange(of: scenePhase, initial: true) {
+            if scenePhase == .active { refresh(at: readTime()) }
+        }
+        .onChange(of: scenePhase == .active && session.phase == .running, initial: true) {
+            UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && session.phase == .running
+        }
         .onChange(of: session.phase, announceTransition)
-        .task(id: session.phase) {
-            while session.phase == .running, !Task.isCancelled {
+        .task(id: scenePhase == .active ? session.phase : .ready) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled, session.phase == .running || isPlayingCelebration {
                 refresh(at: readTime())
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
         #if DEBUG
         .overlay(alignment: .topTrailing) {
-            if testTime != nil {
-                Button("Test clock") {
-                    testClockAdvance = ""
-                    showingTestClock = true
-                }
-                .buttonStyle(.bordered)
-                .padding(.horizontal)
+            if subscription.canSimulateExpiry {
+                Button("Expire artwork access", action: subscription.simulateExpiry)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .alert("Test clock", isPresented: $showingTestClock) {
-            TextField("Seconds to advance", text: $testClockAdvance)
-                .keyboardType(.decimalPad)
-            Button("Advance", action: advanceTestClock)
-            Button("Cancel", role: .cancel) {}
+        .overlay(alignment: .topTrailing) {
+            if !testClockSteps.isEmpty {
+                Menu("Test clock") {
+                    ForEach(testClockSteps, id: \.self) { step in
+                        Button("Advance \(step) seconds") { advanceTestClock(by: step) }
+                    }
+                }
+                .buttonStyle(.bordered)
+                .padding(.trailing, sample.phase == .ready ? 68 : 16)
+            }
         }
         #endif
+    }
+
+    private var reduceMotion: Bool {
+        reduceCelebrationMotion || accessibilityReduceMotion
+    }
+
+    private var celebrationElapsed: TimeInterval? {
+        celebrationStartedAt.map { sampledAt - $0 }
+    }
+
+    private var isPlayingCelebration: Bool {
+        guard let celebrationElapsed else { return false }
+        return celebrationElapsed < CelebrationEffect.duration
     }
 
     private static func monotonicTime() -> TimeInterval {
@@ -87,17 +158,31 @@ struct TimerScreen: View {
 
     private func readTime() -> TimeInterval {
         #if DEBUG
-        if let testTime { return testTime }
+        if !testClockSteps.isEmpty { return testTime }
         #endif
         return now()
     }
 
     private func refresh(at instant: TimeInterval) {
         session.reconcile(at: instant)
+        if session.phase == .finished {
+            celebrationStartedAt = celebrationStartedAt ?? instant
+        } else {
+            celebrationStartedAt = nil
+        }
         sampledAt = instant
     }
 
     private func start() {
+        let replacedArtwork = artwork.replaceUnavailable(access: subscription.access)
+        if session.phase == .finished && replacedArtwork {
+            stop()
+            return
+        }
+        sessionArtwork = (
+            artwork.selected(for: .image, access: subscription.access),
+            artwork.selected(for: .background, access: subscription.access)
+        )
         let instant = readTime()
         session.start(duration: configuredDuration, at: instant)
         refresh(at: instant)
@@ -115,6 +200,13 @@ struct TimerScreen: View {
         refresh(at: instant)
     }
 
+    private func stop() {
+        session.stop()
+        sessionArtwork = nil
+        artwork.replaceUnavailable(access: subscription.access)
+        refresh(at: readTime())
+    }
+
     private func announceTransition(from oldPhase: TimerSession.Phase, to phase: TimerSession.Phase) {
         let announcement: String
         switch phase {
@@ -130,13 +222,13 @@ struct TimerScreen: View {
     }
 
     #if DEBUG
-    private func advanceTestClock() {
-        guard let testTime, let advance = TimeInterval(testClockAdvance), advance.isFinite, advance >= 0 else {
+    private func advanceTestClock(by step: String) {
+        guard let advance = TimeInterval(step), advance.isFinite, advance >= 0 else {
             return
         }
         let instant = testTime + advance
         guard instant.isFinite else { return }
-        self.testTime = instant
+        testTime = instant
         refresh(at: instant)
     }
     #endif
@@ -144,12 +236,13 @@ struct TimerScreen: View {
 
 struct ReadyPanel: View {
     @Binding var duration: Int
+    let celebration: Celebration
     let start: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("Ready")
+            Text("Ready!")
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
 
@@ -161,17 +254,19 @@ struct ReadyPanel: View {
             }
 
             DurationPicker(duration: $duration)
+                .padding(.top, 8)
 
             Button(action: start) {
                 Text("Start")
+                    .foregroundStyle(duration == 0 ? TimerPalette.ink : .white)
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
             .disabled(duration == 0)
 
-            Text("🎀")
-                .font(.title)
-                .accessibilityLabel("Bow")
+            Text(celebration.rawValue)
+                .font(.title2)
+                .accessibilityLabel(Text("\(Text(celebration.name)) selected celebration"))
         }
     }
 

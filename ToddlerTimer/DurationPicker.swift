@@ -2,20 +2,20 @@ import SwiftUI
 
 struct DurationPicker: View {
     @Binding var duration: Int
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width / 3
-            HStack(alignment: .top, spacing: 0) {
-                wheel("Hours", unit: 3_600, count: 24, width: width)
-                wheel("Minutes", unit: 60, count: 60, width: width)
-                wheel("Seconds", unit: 1, count: 60, width: width)
-            }
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        layout {
+            wheel("Hours", unit: 3_600, count: 24)
+            wheel("Minutes", unit: 60, count: 60)
+            wheel("Seconds", unit: 1, count: 60)
         }
-        .frame(height: 132)
     }
 
-    private func wheel(_ title: LocalizedStringKey, unit: Int, count: Int, width: CGFloat) -> some View {
+    private func wheel(_ title: LocalizedStringKey, unit: Int, count: Int) -> some View {
         let selection = Binding(
             get: { duration / unit % count },
             set: { value in
@@ -23,9 +23,14 @@ struct DurationPicker: View {
                 duration += (value - previous) * unit
             }
         )
-        return VStack(spacing: 0) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(HStackLayout(spacing: 8))
+            : AnyLayout(VStackLayout(spacing: 0))
+        return layout {
             Text(title)
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center)
             Picker(title, selection: selection) {
                 ForEach(0..<count, id: \.self) { value in
                     Text(value.formatted()).tag(value)
@@ -34,9 +39,9 @@ struct DurationPicker: View {
             .pickerStyle(.wheel)
             .labelsHidden()
             .accessibilityLabel(Text(title))
-            .frame(width: width, height: 108)
+            .frame(minWidth: 0, maxWidth: dynamicTypeSize.isAccessibilitySize ? 96 : .infinity)
+            .frame(height: 108)
             .clipped()
         }
-        .frame(width: width)
     }
 }

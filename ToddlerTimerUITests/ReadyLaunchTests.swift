@@ -11,7 +11,18 @@ final class ReadyLaunchTests: XCTestCase {
         app.launchArguments = ["-UITestPreferencesSuite", "ReadyLaunch-\(UUID().uuidString)"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Ready"].exists)
+        let ready = app.staticTexts["Ready!"]
+        let settings = app.buttons["Settings"]
+        let customize = app.buttons["Customize"]
+        let shuffle = app.buttons["Shuffle"]
+
+        XCTAssertTrue(ready.exists)
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertLessThan(settings.frame.maxY, ready.frame.minY)
+        XCTAssertGreaterThan(settings.frame.midX, ready.frame.midX)
+        XCTAssertEqual(customize.frame.midY, shuffle.frame.midY, accuracy: 1)
+        XCTAssertGreaterThan(app.staticTexts["Bow selected celebration"].frame.minY, app.buttons["Start"].frame.maxY)
+        XCTAssertGreaterThan(app.staticTexts["Hours"].frame.minY - app.buttons["10 sec"].frame.maxY, 10)
         XCTAssertTrue(app.staticTexts["Hours"].exists)
         XCTAssertTrue(app.staticTexts["Minutes"].exists)
         XCTAssertTrue(app.staticTexts["Seconds"].exists)
@@ -20,6 +31,8 @@ final class ReadyLaunchTests: XCTestCase {
         XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "0")
         XCTAssertTrue(app.images["Puppy"].exists)
         XCTAssertTrue(app.images["Orchard"].exists)
-        XCTAssertTrue(app.staticTexts["Bow"].exists)
+        app.buttons["Customize"].tap()
+        app.buttons["Celebration"].tap()
+        XCTAssertTrue(app.buttons["Bow"].isSelected)
     }
 }

@@ -1,0 +1,178 @@
+import XCTest
+
+final class CelebrationTests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testFreeCelebrationsCanBePreviewedAndTheSelectionSurvivesShuffleAndRelaunch() {
+        let app = makeApp()
+        app.launch()
+        app.buttons["1 min"].tap()
+        openCelebrations(in: app)
+
+        let bow = app.buttons["Bow"]
+        let star = app.buttons["Star"]
+        let heart = app.buttons["Heart"]
+        XCTAssertTrue(bow.isSelected)
+        star.tap()
+        XCTAssertTrue(app.images["Star preview"].exists)
+        XCTAssertTrue(star.isSelected)
+        heart.tap()
+        XCTAssertTrue(app.images["Heart preview"].exists)
+        XCTAssertTrue(heart.isSelected)
+
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
+        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.images["Orchard"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "1")
+        app.terminate()
+        app.launch()
+
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "1")
+        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
+        openCelebrations(in: app)
+        XCTAssertTrue(heart.isSelected)
+        XCTAssertFalse(star.isSelected)
+    }
+
+    @MainActor
+    func testCelebrationNearEndOfGridCanBePreviewedAndUsedAfterRelaunch() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["10"])
+        app.launch()
+        openCelebrations(in: app)
+        XCTAssertTrue(app.buttons["Balloon"].isHittable)
+
+        let grid = app.scrollViews.firstMatch
+        let redEnvelope = app.buttons["Red Envelope"]
+        for _ in 0..<8 where !redEnvelope.isHittable {
+            grid.swipeUp()
+        }
+        XCTAssertTrue(redEnvelope.isHittable)
+        redEnvelope.tap()
+        XCTAssertTrue(redEnvelope.isSelected)
+
+        let preview = app.images["Red Envelope preview"]
+        XCTAssertTrue(preview.exists)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(preview.frame))
+        XCTAssertTrue(app.buttons["Close"].isHittable)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["Red Envelope selected celebration"].exists)
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Red Envelope selected celebration"].exists)
+        app.buttons["10 sec"].tap()
+        app.buttons["Start"].tap()
+        app.advanceTestClock("10")
+        XCTAssertTrue(app.images["Red Envelope celebration"].exists)
+    }
+
+    @MainActor
+    func testFreeUserFinishesWithHeartAndCanClearItImmediately() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["10", "1.2", "4"])
+        app.launch()
+        chooseHeart(in: app)
+        app.buttons["10 sec"].tap()
+
+        let effect = app.images["Heart celebration"]
+        let finished = app.staticTexts["Time’s up!"]
+        app.buttons["Start"].tap()
+        app.buttons["Stop"].tap()
+        XCTAssertFalse(effect.exists)
+        XCTAssertFalse(finished.exists)
+
+        app.buttons["Start"].tap()
+        app.advanceTestClock("10")
+        XCTAssertTrue(finished.exists)
+        XCTAssertTrue(effect.exists)
+        app.advanceTestClock("1.2")
+        XCTAssertTrue(effect.exists)
+        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.buttons["Again"].isHittable)
+        XCTAssertTrue(app.buttons["Done"].isHittable)
+        attachScreen(named: "Falling hearts")
+        app.buttons["Again"].tap()
+        XCTAssertFalse(effect.exists)
+
+        app.advanceTestClock("10")
+        app.advanceTestClock("4")
+        XCTAssertFalse(effect.exists)
+        XCTAssertTrue(finished.exists)
+        app.buttons["Again"].tap()
+        app.advanceTestClock("10")
+        XCTAssertTrue(effect.exists)
+        app.buttons["Done"].tap()
+        XCTAssertFalse(effect.exists)
+        XCTAssertTrue(app.staticTexts["Ready!"].exists)
+    }
+
+    @MainActor
+    func testReducedMotionSurvivesShuffleAndRelaunchAndKeepsAStillCelebration() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["10", "5"])
+        app.launch()
+        app.buttons["Settings"].tap()
+        let motion = app.switches["Reduce celebration motion"]
+        XCTAssertEqual(motion.value as? String, "0")
+        // The accessibility element spans the row, while the switch is at its trailing edge.
+        motion.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: -26, dy: 0))
+            .tap()
+        XCTAssertEqual(motion.value as? String, "1")
+        app.buttons["Close"].tap()
+
+        chooseHeart(in: app)
+        app.buttons["Shuffle"].tap()
+        app.terminate()
+        app.launch()
+        app.buttons["Settings"].tap()
+        XCTAssertEqual(motion.value as? String, "1")
+        app.buttons["Close"].tap()
+
+        app.buttons["10 sec"].tap()
+        app.buttons["Start"].tap()
+        app.advanceTestClock("10")
+        let effect = app.images["Heart celebration"]
+        XCTAssertTrue(effect.exists)
+        app.advanceTestClock("5")
+        XCTAssertTrue(effect.exists)
+        XCTAssertTrue(app.staticTexts["Time’s up!"].exists)
+        attachScreen(named: "Still hearts with reduced motion")
+        app.buttons["Done"].tap()
+        XCTAssertFalse(effect.exists)
+    }
+
+    @MainActor
+    private func chooseHeart(in app: XCUIApplication) {
+        openCelebrations(in: app)
+        app.buttons["Heart"].tap()
+        app.buttons["Close"].tap()
+    }
+
+    @MainActor
+    private func attachScreen(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func makeApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestPreferencesSuite", "CelebrationTests.\(UUID())"]
+        return app
+    }
+
+    @MainActor
+    private func openCelebrations(in app: XCUIApplication) {
+        app.buttons["Customize"].tap()
+        app.buttons["Celebration"].tap()
+    }
+}
