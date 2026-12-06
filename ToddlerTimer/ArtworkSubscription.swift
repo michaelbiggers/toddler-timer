@@ -15,7 +15,7 @@ enum ArtworkAccess: Equatable {
 @MainActor
 @Observable
 final class ArtworkSubscription {
-    private static let entitlementID = "subscriber_artwork"
+    private static let entitlementID = "two_more_minutes_unlimited"
 
     private let purchases: Purchases?
     #if DEBUG
