@@ -44,8 +44,38 @@ final class ArtworkSubscriptionTests: XCTestCase {
         XCTAssertTrue(app.images["Fox"].exists)
 
         app.buttons["Shuffle"].tap()
-        XCTAssertTrue(app.images["Kitten"].exists)
+        XCTAssertTrue(app.images["Trash Truck"].exists)
         XCTAssertTrue(app.images["Snowy Woods"].exists)
+    }
+
+    @MainActor
+    func testNewPortraitsAreLockedAndPurchaseAppliesTheRequestedPortrait() {
+        let app = isolatedApp()
+        app.launch()
+        app.buttons["Customize"].tap()
+
+        let grid = app.scrollViews.firstMatch
+        let newPortraits = [
+            "Airplane", "Apple", "Cow", "Excavator", "Flashlight", "Goldfish",
+            "Octopus", "Red Light", "Rocket Ship", "Strawberry", "Trash Truck"
+        ]
+        for name in newPortraits {
+            let tile = app.buttons["\(name), Locked"]
+            for _ in 0..<4 where !tile.isHittable {
+                grid.swipeUp()
+            }
+            XCTAssertTrue(tile.isHittable, "\(name) should appear as a locked Image choice")
+        }
+
+        app.buttons["Trash Truck, Locked"].tap()
+        app.buttons["Subscribe"].tap()
+        let truck = app.buttons["Trash Truck"]
+        XCTAssertTrue(truck.waitForExistence(timeout: 5))
+        XCTAssertTrue(truck.isSelected)
+        XCTAssertTrue(app.buttons["Strawberry"].exists)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.images["Trash Truck"].exists)
+        XCTAssertTrue(app.images["Orchard"].exists)
     }
 
     @MainActor
@@ -67,7 +97,6 @@ final class ArtworkSubscriptionTests: XCTestCase {
         XCTAssertTrue(unlockedBear.waitForExistence(timeout: 5))
         XCTAssertTrue(unlockedBear.isSelected)
         XCTAssertTrue(app.buttons["Bunny"].exists)
-        app.scrollViews.firstMatch.swipeUp()
         XCTAssertTrue(app.buttons["Kitten"].exists)
 
         app.buttons["Background"].tap()
@@ -122,7 +151,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
             XCTAssertTrue(app.images["Heart celebration"].exists)
 
             app.buttons[finishAction].tap()
-            XCTAssertTrue(app.staticTexts["Ready"].exists)
+            XCTAssertTrue(app.staticTexts["Ready!"].exists)
             XCTAssertTrue(app.images["Puppy"].exists)
             XCTAssertTrue(app.images["Orchard"].exists)
             XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "10")
