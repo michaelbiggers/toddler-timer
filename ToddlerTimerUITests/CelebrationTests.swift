@@ -40,6 +40,39 @@ final class CelebrationTests: XCTestCase {
     }
 
     @MainActor
+    func testCelebrationNearEndOfGridCanBePreviewedAndUsedAfterRelaunch() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["10"])
+        app.launch()
+        openCelebrations(in: app)
+        XCTAssertTrue(app.buttons["Balloon"].isHittable)
+
+        let grid = app.scrollViews.firstMatch
+        let redEnvelope = app.buttons["Red Envelope"]
+        for _ in 0..<8 where !redEnvelope.isHittable {
+            grid.swipeUp()
+        }
+        XCTAssertTrue(redEnvelope.isHittable)
+        redEnvelope.tap()
+        XCTAssertTrue(redEnvelope.isSelected)
+
+        let preview = app.images["Red Envelope preview"]
+        XCTAssertTrue(preview.exists)
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(preview.frame))
+        XCTAssertTrue(app.buttons["Close"].isHittable)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.staticTexts["Red Envelope selected celebration"].exists)
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Red Envelope selected celebration"].exists)
+        app.buttons["10 sec"].tap()
+        app.buttons["Start"].tap()
+        app.advanceTestClock("10")
+        XCTAssertTrue(app.images["Red Envelope celebration"].exists)
+    }
+
+    @MainActor
     func testFreeUserFinishesWithHeartAndCanClearItImmediately() {
         let app = makeApp()
         app.configureTestClock(steps: ["10", "1.2", "4"])

@@ -27,19 +27,13 @@ struct ArtworkCustomization: View {
 
                 Divider()
 
-                ScrollView {
-                    Group {
-                        switch category {
-                        case .image: artworkGrid(for: .image)
-                        case .background: artworkGrid(for: .background)
-                        case .celebration: CelebrationPicker(columns: columns)
-                        }
+                Group {
+                    switch category {
+                    case .image: artworkChoices(for: .image)
+                    case .background: artworkChoices(for: .background)
+                    case .celebration: CelebrationPicker(columns: columns)
                     }
-                    .padding(20)
-                    .frame(maxWidth: 520)
-                    .frame(maxWidth: .infinity)
                 }
-                .scrollBounceBehavior(.basedOnSize)
                 .id(category)
             }
             .navigationTitle("Customize")
@@ -55,6 +49,16 @@ struct ArtworkCustomization: View {
                 selection.select(artwork, access: subscription.access)
             }
         }
+    }
+
+    private func artworkChoices(for kind: Artwork.Kind) -> some View {
+        ScrollView {
+            artworkGrid(for: kind)
+                .padding(20)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func artworkGrid(for kind: Artwork.Kind) -> some View {
