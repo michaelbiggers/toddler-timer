@@ -1,5 +1,12 @@
 {
   "skills": {
+    "app-store-screenshots": {
+      "commit": "e889033b68f418952cc65ba897fe2b1ec63d1564",
+      "computedHash": "33889d3ad4e329f404694d46395d7881f4beb0a6012bb09653109823cf13da04",
+      "skillPath": "skills/app-store-screenshots/SKILL.md",
+      "source": "ParthJadhav/app-store-screenshots",
+      "sourceType": "github"
+    },
     "ask-matt": {
       "commit": "5da0a4333732cf4228a9a8cdb3559d0032ae96ef",
       "computedHash": "516f7650d0077f3f473aa21f3cdda6d7525c06c1163dfd7ce152405a8bac52e5",
