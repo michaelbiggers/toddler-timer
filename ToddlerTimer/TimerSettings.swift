@@ -29,6 +29,12 @@ struct TimerSettings: View {
                     }
                 }
                 .disabled(isWorking || !subscription.isConfigured)
+
+                Section("About") {
+                    Link(destination: URL(string: "https://michaelbiggers.com/two-more-minutes/privacy")!) {
+                        Label("Privacy Policy", systemImage: "arrow.up.right.square")
+                    }
+                }
             }
             .alert("Subscription", isPresented: Binding(
                 get: { subscriptionStatus != nil },

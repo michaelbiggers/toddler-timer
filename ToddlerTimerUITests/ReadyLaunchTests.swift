@@ -6,6 +6,20 @@ final class ReadyLaunchTests: XCTestCase {
     }
 
     @MainActor
+    func testPrivacyPolicyOpensFromSettings() {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Settings"].tap()
+
+        let policy = app.descendants(matching: .any).matching(identifier: "Privacy Policy").firstMatch
+        XCTAssertTrue(policy.waitForExistence(timeout: 5))
+        XCTAssertTrue(policy.isHittable)
+        policy.tap()
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+            .wait(for: .runningForeground, timeout: 10))
+    }
+
+    @MainActor
     func testFirstLaunchShowsDefaultReadySetup() {
         let app = XCUIApplication()
         app.launchArguments = ["-UITestPreferencesSuite", "ReadyLaunch-\(UUID().uuidString)"]
