@@ -167,21 +167,22 @@ final class PictureRevealTests: XCTestCase {
         app.configureTestClock(steps: ["104.5", "0.5"])
         app.launch()
         let remaining = app.staticTexts["Remaining time"]
+        let whiteNumeralThreshold = 250
         app.buttons["Start"].tap()
         app.advanceTestClock("104.5")
         XCTAssertEqual(remaining.value as? String, "16 seconds")
 
         app.buttons["Skip ahead 10 seconds"].tap()
         XCTAssertEqual(remaining.value as? String, "6 seconds")
-        XCTAssertLessThan(try cueBrightness(in: app), 240)
+        XCTAssertLessThan(try cueBrightness(in: app), whiteNumeralThreshold)
         app.advanceTestClock("0.5")
         XCTAssertEqual(remaining.value as? String, "5 seconds")
         let withCue = try cueBrightness(in: app)
-        XCTAssertGreaterThan(withCue, 240)
+        XCTAssertGreaterThan(withCue, whiteNumeralThreshold)
 
         app.buttons["Skip back 10 seconds"].tap()
         XCTAssertEqual(remaining.value as? String, "15 seconds")
-        XCTAssertLessThan(try cueBrightness(in: app), 240)
+        XCTAssertLessThan(try cueBrightness(in: app), whiteNumeralThreshold)
         app.buttons["Skip ahead 10 seconds"].tap()
         XCTAssertEqual(remaining.value as? String, "5 seconds")
         XCTAssertEqual(try cueBrightness(in: app), withCue, accuracy: 5)
