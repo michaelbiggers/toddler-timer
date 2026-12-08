@@ -1,5 +1,6 @@
 <!doctype html>
 <!-- Throwaway UI prototype. Which composition works best for setting a timer and watching the reveal? Compare A, B and C with ?variant=. Open this file directly. Layout C is the selected design. Preferences are saved on this device. -->
+<!-- Skip controls preview: try a separate row below Stop and Pause/Resume in each layout. -->
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Toddler timer · Prototype</title>
 <style>
 *{box-sizing:border-box} :root{--ink:#203e3b;--cream:#fff9eb;--teal:#176c64;--mist:#e3eee0;--scene:url(art/images/backgrounds/fall-background.png);color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif}
@@ -13,11 +14,33 @@ body[data-variant=C] main{gap:0}body[data-variant=C] .hero{z-index:1;margin-bott
 @media(min-width:760px) and (min-aspect-ratio:6/5){main{grid-template-columns:minmax(220px,480px) minmax(280px,410px);justify-content:center;align-items:center;padding-inline:4vw}.portrait{width:min(37vw,53vh,450px)}body[data-variant=B] main{flex-direction:row;gap:5vw}body[data-variant=C] main{display:flex;flex-direction:column;justify-content:center}}
 body[data-variant=C] .hero{z-index:4}body[data-variant=C] #particles{z-index:5;clip-path:inset(0 0 var(--rain-bottom,0px) 0)}
 #countdown-cue{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#fff9eb;font-size:clamp(64px,min(22vw,18vh),140px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;-webkit-text-stroke:2px #203e3b;paint-order:stroke fill;text-shadow:0 3px 6px #203e3bcc}
+.skip-controls{display:flex;justify-content:space-between;margin-top:7px}
+.skip-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%}
+.skip-controls svg{width:30px;height:30px;overflow:visible}
+.skip-controls path{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.skip-controls text{fill:currentColor;font-size:10px;font-weight:750;text-anchor:middle}
 </style>
 <body><div class="scene"></div><div class="tools"><button id="settings">Settings</button></div>
 <main><div class="hero"><div class="portrait"><img id="picture" alt="Puppy"><span class="animal" hidden></span><div id="cover"></div><span id="countdown-cue" aria-hidden="true" hidden></span></div></div><div id="particles" aria-hidden="true"></div>
 <section class="panel"><div id="setup"><h1>Set your timer</h1><div class="presets" hidden></div><div class="fields"></div><button class="primary start" id="start">▶　Start timer</button><div class="row"><button id="custom">Customize</button><button id="shuffle">Shuffle</button></div></div>
-<div class="session" hidden><h1 id="status"></h1><div class="clock" role="timer"></div><div class="row"><button id="secondary"></button><button class="primary" id="action"></button></div></div></section></main>
+<div class="session" hidden>
+  <h1 id="status"></h1><div class="clock" role="timer"></div>
+  <div class="row"><button id="secondary"></button><button class="primary" id="action"></button></div>
+  <div class="skip-controls" role="group" aria-label="Skip controls" hidden>
+    <button id="skip-back" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M24 7 A12 12 0 1 0 28 16 M24 2 V8 H18" transform="translate(32 0) scale(-1 1)"></path>
+        <text x="16" y="20"></text>
+      </svg>
+    </button>
+    <button id="skip-ahead" type="button">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M24 7 A12 12 0 1 0 28 16 M24 2 V8 H18"></path>
+        <text x="16" y="20"></text>
+      </svg>
+    </button>
+  </div>
+</div></section></main>
 <nav aria-label="Prototype layouts"><button id="previous" aria-label="Previous layout">‹</button><output id="layout"></output><button id="next" aria-label="Next layout">›</button></nav>
 <dialog><header class="sheethead"><h2 id="title"></h2><button id="close">Close</button></header><div id="sheet"></div></dialog><span class="sr" role="status" id="announcement"></span>
 <script>
@@ -26,6 +49,13 @@ const images=['Puppy','Fox','Bear'], backgrounds=['Orchard','Meadow','Sunset'], 
 const scenes=['url('+orchard+')','linear-gradient(165deg,#aedfdc 45%,#c4d991 46%,#88b27f 73%,#f0ce85 74%)','linear-gradient(160deg,#f8c190,#ffe4bc 53%,#cc9b89 54%,#879d89 76%)'];
 let state='Ready', total=120000, remaining=total, deadline=0, variant='C', pet=0, scene=0, celebration=0, subscriber=false, reduce=false, tab='Image', finishEffect, pending;
 const dialog=$('dialog'), units=['Hours','Minutes','Seconds'];
+const skipIntervalSeconds = 10;
+for (const direction of ['back', 'ahead']) {
+ const button = $('#skip-' + direction);
+ button.querySelector('text').textContent = skipIntervalSeconds;
+ button.setAttribute('aria-label', 'Skip ' + direction + ' ' + skipIntervalSeconds + ' seconds');
+ button.onclick = () => skip(direction);
+}
 for(const [i,unit] of units.entries()){
  const label=document.createElement('label'), select=document.createElement('select');label.append(unit,select);
  for(let n=0;n<(i===0?24:60);n++)select.add(new Option(i===2?String(n).padStart(2,'0'):n,n));
@@ -71,21 +101,54 @@ function updateCountdownCue(seconds){
  const opacity=Math.min(1,elapsed/120,(900-elapsed)/180);
  countdownCue.style.opacity=reduce||systemReducesMotion.matches?'1':String(opacity);
 }
-function clock(){
- const seconds=Math.ceil(remaining/1000),hours=Math.floor(seconds/3600),mins=Math.floor(seconds/60)%60;
+function clock(announce = false){
+ const seconds=Math.ceil(remaining/1000),hours=Math.floor(seconds/3600),mins=Math.floor(seconds/60)%60,secs=seconds%60;
  updateCountdownCue(seconds);
- $('.clock').textContent=(hours?hours+':'+String(mins).padStart(2,'0'):mins)+':'+String(seconds%60).padStart(2,'0');
+ $('.clock').textContent=(hours?hours+':'+String(mins).padStart(2,'0'):mins)+':'+String(secs).padStart(2,'0');
  const angle=360*(1-remaining/total);$('#cover').style.background=state==='Running'||state==='Paused'?'conic-gradient(transparent 0deg '+angle+'deg,#486f69 '+angle+'deg 360deg)':'transparent';
+ $('#skip-back').disabled = remaining === total;
+ if (announce) {
+  const parts = [[hours, 'hour'], [mins, 'minute'], [secs, 'second']]
+   .filter(([amount]) => amount > 0)
+   .map(([amount, unit]) => amount + ' ' + unit + (amount === 1 ? '' : 's'));
+  $('#announcement').textContent = parts.join(', ') + ' remaining';
+ }
 }
 function render(){
  const ready=state==='Ready';$('#setup').hidden=!ready;$('.tools').hidden=!ready;$('.session').hidden=ready;
+ $('.skip-controls').hidden = state !== 'Running' && state !== 'Paused';
  $('#status').textContent=state==='Finished'?'Time’s up!':state==='Paused'?'Paused':'Time remaining';
  $('#action').textContent={Running:'Pause',Paused:'Resume',Finished:'Again'}[state]||'';
  $('#secondary').textContent=state==='Finished'?'Done':'Stop';$('#announcement').textContent=state;clock();appearance()
 }
 function play(fresh){if(fresh)remaining=total;clearTimeout(finishEffect);$('#particles').replaceChildren();deadline=Date.now()+remaining;state='Running';render()}
+function finish(){
+ state = 'Finished';
+ if (dialog.open) dialog.close();
+ render();
+ celebrate();
+}
 function tick(){
- if(state==='Running'){remaining=Math.max(0,deadline-Date.now());if(remaining===0){state='Finished';if(dialog.open)dialog.close();render();celebrate()}else clock()}
+ if (state !== 'Running') return;
+ remaining = Math.max(0, deadline - Date.now());
+ if (remaining === 0) finish();
+ else clock();
+}
+function skip(direction){
+ if (state !== 'Running' && state !== 'Paused') return;
+ const now = Date.now();
+ if (state === 'Running') remaining = Math.max(0, deadline - now);
+ if (remaining > 0) {
+  const delta = skipIntervalSeconds * 1000 * (direction === 'ahead' ? -1 : 1);
+  remaining = Math.max(0, Math.min(total, remaining + delta));
+ }
+ if (remaining === 0) {
+  finish();
+  $('#action').focus();
+  return;
+ }
+ if (state === 'Running') deadline = now + remaining;
+ clock(true);
 }
 function celebrate(){
  const layer=$('#particles');layer.classList.toggle('still',reduce);layer.replaceChildren();
