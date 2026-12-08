@@ -46,12 +46,12 @@ struct TimerScreen: View {
                 }
             } else {
                 SessionPanel(
-                    phase: sample.phase,
-                    displayedSeconds: sample.displayedSeconds,
+                    sample: sample,
                     start: start,
                     pause: pause,
                     resume: resume,
-                    stop: stop
+                    stop: stop,
+                    skip: skip
                 )
             }
         }
@@ -198,6 +198,16 @@ struct TimerScreen: View {
         let instant = readTime()
         session.resume(at: instant)
         refresh(at: instant)
+    }
+
+    private func skip(_ direction: TimerSession.SkipDirection) {
+        let instant = readTime()
+        session.skip(direction, at: instant)
+        refresh(at: instant)
+        let sample = session.sample(at: instant)
+        if sample.phase == .running {
+            AccessibilityNotification.Announcement(sample.spokenTime).post()
+        }
     }
 
     private func stop() {

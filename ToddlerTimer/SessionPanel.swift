@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct SessionPanel: View {
-    let phase: TimerSession.Phase
-    let displayedSeconds: Int
+    let sample: TimerSession.Sample
     let start: () -> Void
     let pause: () -> Void
     let resume: () -> Void
     let stop: () -> Void
+    let skip: (TimerSession.SkipDirection) -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 64
 
@@ -22,10 +22,10 @@ struct SessionPanel: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.35)
                 .accessibilityLabel("Remaining time")
-                .accessibilityValue(spokenTime)
+                .accessibilityValue(sample.spokenTime)
 
             HStack(spacing: 8) {
-                switch phase {
+                switch sample.phase {
                 case .ready:
                     EmptyView()
                 case .running:
@@ -39,11 +39,22 @@ struct SessionPanel: View {
                     secondary("Done", action: stop)
                 }
             }
+
+            if sample.phase == .running {
+                HStack {
+                    skipButton("Skip back \(TimerSession.skipInterval) seconds",
+                               symbol: "gobackward.\(TimerSession.skipInterval)", direction: .back)
+                        .disabled(sample.remaining >= sample.duration)
+                    Spacer()
+                    skipButton("Skip ahead \(TimerSession.skipInterval) seconds",
+                               symbol: "goforward.\(TimerSession.skipInterval)", direction: .ahead)
+                }
+            }
         }
     }
 
     private var heading: LocalizedStringKey {
-        switch phase {
+        switch sample.phase {
         case .ready: "Ready"
         case .running: "Running"
         case .paused: "Paused"
@@ -52,6 +63,7 @@ struct SessionPanel: View {
     }
 
     private var clock: String {
+        let displayedSeconds = sample.displayedSeconds
         let hours = displayedSeconds / 3_600
         let minutes = displayedSeconds / 60 % 60
         let seconds = displayedSeconds % 60
@@ -61,8 +73,16 @@ struct SessionPanel: View {
         return String(format: "%d:%02d", minutes, seconds)
     }
 
-    private var spokenTime: String {
-        Duration.seconds(displayedSeconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+    private func skipButton(_ title: LocalizedStringKey, symbol: String, direction: TimerSession.SkipDirection) -> some View {
+        Button {
+            skip(direction)
+        } label: {
+            Label(title, systemImage: symbol)
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
     }
 
     private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {

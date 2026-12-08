@@ -1,6 +1,13 @@
 import Foundation
 
 struct TimerSession {
+    static let skipInterval = 10
+
+    enum SkipDirection {
+        case back
+        case ahead
+    }
+
     enum Phase {
         case ready
         case running
@@ -14,6 +21,10 @@ struct TimerSession {
         let duration: TimeInterval
 
         var displayedSeconds: Int { Int(remaining.rounded(.up)) }
+
+        var spokenTime: String {
+            Duration.seconds(displayedSeconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+        }
 
         var revealFraction: Double {
             guard duration > 0 else { return 1 }
@@ -54,6 +65,18 @@ struct TimerSession {
     mutating func resume(at now: TimeInterval) {
         guard case let .paused(duration, remaining) = state else { return }
         state = .running(duration: duration, deadline: now + remaining)
+    }
+
+    mutating func skip(_ direction: SkipDirection, at now: TimeInterval) {
+        reconcile(at: now)
+        guard case let .running(duration, deadline) = state else { return }
+        let interval = TimeInterval(Self.skipInterval)
+        let adjustment = direction == .back ? interval : -interval
+        let remaining = min(duration, deadline - now)
+        let adjusted = min(duration, max(0, remaining + adjustment))
+        state = adjusted == 0
+            ? .finished(duration: duration)
+            : .running(duration: duration, deadline: now + adjusted)
     }
 
     mutating func stop() {
