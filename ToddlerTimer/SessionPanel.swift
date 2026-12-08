@@ -83,6 +83,7 @@ struct SessionPanel: View {
                 .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
     }
 
     private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
