@@ -146,32 +146,7 @@ final class TimerControlsTests: XCTestCase {
 
     @MainActor
     func testRunningSkipAheadCompletesAndAgainUsesTheConfiguredDuration() {
-        let app = makeApp()
-        app.configureTestClock(steps: ["113", "4"])
-        app.launch()
-        let skipBack = app.buttons["Skip back 10 seconds"]
-        let skipAhead = app.buttons["Skip ahead 10 seconds"]
-        let finished = app.staticTexts["Time’s up!"]
-        let remaining = app.staticTexts["Remaining time"]
-        let celebration = app.images["Bow celebration"]
-
-        app.buttons["Start"].tap()
-        app.advanceTestClock("113")
-        XCTAssertEqual(remaining.value as? String, "7 seconds")
-        skipAhead.tap()
-        XCTAssertTrue(finished.exists)
-        XCTAssertEqual(remaining.value as? String, "0 seconds")
-        XCTAssertTrue(celebration.exists)
-        XCTAssertFalse(skipBack.exists)
-        XCTAssertFalse(skipAhead.exists)
-
-        app.advanceTestClock("4")
-        XCTAssertTrue(finished.exists)
-        XCTAssertFalse(celebration.exists)
-        app.buttons["Again"].tap()
-        XCTAssertTrue(app.staticTexts["Running"].exists)
-        XCTAssertEqual(remaining.value as? String, "2 minutes")
-        XCTAssertFalse(celebration.exists)
+        assertSkipAheadCompletesAndAgainUsesTheConfiguredDuration(pauseBeforeSkipping: false)
     }
 
     @MainActor
@@ -228,6 +203,11 @@ final class TimerControlsTests: XCTestCase {
 
     @MainActor
     func testPausedSkipAheadCompletesAndAgainUsesTheConfiguredDuration() {
+        assertSkipAheadCompletesAndAgainUsesTheConfiguredDuration(pauseBeforeSkipping: true)
+    }
+
+    @MainActor
+    private func assertSkipAheadCompletesAndAgainUsesTheConfiguredDuration(pauseBeforeSkipping: Bool) {
         let app = makeApp()
         app.configureTestClock(steps: ["113", "4"])
         app.launch()
@@ -239,7 +219,9 @@ final class TimerControlsTests: XCTestCase {
 
         app.buttons["Start"].tap()
         app.advanceTestClock("113")
-        app.buttons["Pause"].tap()
+        if pauseBeforeSkipping {
+            app.buttons["Pause"].tap()
+        }
         XCTAssertEqual(remaining.value as? String, "7 seconds")
         skipAhead.tap()
         XCTAssertTrue(finished.exists)
@@ -254,6 +236,7 @@ final class TimerControlsTests: XCTestCase {
         app.buttons["Again"].tap()
         XCTAssertTrue(app.staticTexts["Running"].exists)
         XCTAssertEqual(remaining.value as? String, "2 minutes")
+        XCTAssertFalse(celebration.exists)
     }
 
     @MainActor
