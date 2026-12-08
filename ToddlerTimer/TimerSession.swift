@@ -13,6 +13,8 @@ struct TimerSession {
         case running
         case paused
         case finished
+
+        var allowsSkipping: Bool { self == .running || self == .paused }
     }
 
     struct Sample {
@@ -69,14 +71,18 @@ struct TimerSession {
 
     mutating func skip(_ direction: SkipDirection, at now: TimeInterval) {
         reconcile(at: now)
-        guard case let .running(duration, deadline) = state else { return }
+        let current = sample(at: now)
+        guard current.phase.allowsSkipping else { return }
         let interval = TimeInterval(Self.skipInterval)
         let adjustment = direction == .back ? interval : -interval
-        let remaining = min(duration, deadline - now)
-        let adjusted = min(duration, max(0, remaining + adjustment))
-        state = adjusted == 0
-            ? .finished(duration: duration)
-            : .running(duration: duration, deadline: now + adjusted)
+        let adjusted = min(current.duration, max(0, current.remaining + adjustment))
+        if adjusted == 0 {
+            state = .finished(duration: current.duration)
+        } else if current.phase == .paused {
+            state = .paused(duration: current.duration, remaining: adjusted)
+        } else {
+            state = .running(duration: current.duration, deadline: now + adjusted)
+        }
     }
 
     mutating func stop() {

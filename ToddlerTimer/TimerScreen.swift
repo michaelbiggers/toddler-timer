@@ -205,7 +205,7 @@ struct TimerScreen: View {
         session.skip(direction, at: instant)
         refresh(at: instant)
         let sample = session.sample(at: instant)
-        if sample.phase == .running {
+        if sample.phase.allowsSkipping {
             AccessibilityNotification.Announcement(sample.spokenTime).post()
         }
     }

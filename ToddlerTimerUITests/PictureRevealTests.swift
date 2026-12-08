@@ -189,6 +189,41 @@ final class PictureRevealTests: XCTestCase {
     }
 
     @MainActor
+    func testPausedSkipsMoveThePictureRevealAndKeepCountdownCuesHidden() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = makeApp()
+        app.launchArguments += ["-reduceCelebrationMotion", "YES"]
+        app.configureTestClock(steps: ["45"])
+        app.launch()
+        let remaining = app.staticTexts["Remaining time"]
+        let skipAhead = app.buttons["Skip ahead 10 seconds"]
+        let skipBack = app.buttons["Skip back 10 seconds"]
+        let whiteNumeralThreshold = 250
+        app.buttons["1 min"].tap()
+        app.buttons["Start"].tap()
+        let cover = try scene(in: app).quadrants[0]
+        app.advanceTestClock("45")
+        app.buttons["Pause"].tap()
+        XCTAssertEqual(remaining.value as? String, "15 seconds")
+        XCTAssertTrue(try scene(in: app).quadrants[3].isClose(to: cover))
+
+        skipAhead.tap()
+        XCTAssertEqual(remaining.value as? String, "5 seconds")
+        XCTAssertFalse(try scene(in: app).quadrants[3].isClose(to: cover))
+        XCTAssertLessThan(try cueBrightness(in: app), whiteNumeralThreshold)
+
+        skipBack.tap()
+        XCTAssertEqual(remaining.value as? String, "15 seconds")
+        XCTAssertTrue(try scene(in: app).quadrants[3].isClose(to: cover))
+
+        skipAhead.tap()
+        XCTAssertLessThan(try cueBrightness(in: app), whiteNumeralThreshold)
+        app.buttons["Resume"].tap()
+        XCTAssertEqual(remaining.value as? String, "5 seconds")
+        XCTAssertGreaterThan(try cueBrightness(in: app), whiteNumeralThreshold)
+    }
+
+    @MainActor
     private func cueBrightness(in app: XCUIApplication) throws -> Int {
         let portrait = app.images["Puppy"].frame
         let screenshot = try Screenshot(XCUIScreen.main.screenshot(), appFrame: app.frame)

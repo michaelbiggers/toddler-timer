@@ -40,7 +40,7 @@ struct SessionPanel: View {
                 }
             }
 
-            if sample.phase == .running {
+            if sample.phase.allowsSkipping {
                 HStack {
                     skipButton("Skip back \(TimerSession.skipInterval) seconds",
                                symbol: "gobackward.\(TimerSession.skipInterval)", direction: .back)

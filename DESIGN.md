@@ -27,25 +27,31 @@ Use system UI wherever possible. On iOS and iPadOS, use native number pickers fo
 | State | Child sees | Caregiver actions |
 | --- | --- | --- |
 | Ready | Chosen scene and portrait with the timer ready underneath | Adjust hours, minutes, and seconds. Start, customize, shuffle, or open settings. |
-| Running | Partially uncovered portrait as time elapses, and remaining time in large fixed-width digits | Pause or stop. Keep the setup tools out of the countdown. |
-| Paused | Frozen overlay and digits plus a visible “Paused” label | Resume from the same remaining time or stop. |
+| Running | Partially uncovered portrait as time elapses, and remaining time in large fixed-width digits | Pause, stop, skip ahead, or skip back. Keep the setup tools out of the countdown. |
+| Paused | Overlay and digits hold at the current remaining time, with a visible “Paused” label | Resume, stop, skip ahead, or skip back. |
 | Finished | The selected emoji falls across the scene with the portrait fully revealed. The panel reads “Time’s up!” and shows zero. | “Again” starts a fresh countdown at the configured duration. “Done” returns to setup. |
 
 ### Picture reveal
 
-Setup shows the complete picture so the caregiver can check the selection. Start and Again immediately cover the entire picture with a solid, opaque overlay clipped to its circle. The background stays visible. Uncover the picture with a clockwise sweep starting at twelve o’clock. For a two-minute timer, the right half is visible at 1:00 and the whole picture is visible at 0:00. Keep the uncovered portion at full brightness. Freeze the mask on pause and resume from that position.
+Setup shows the complete picture so the caregiver can check the selection. Start and Again immediately cover the entire picture with a solid, opaque overlay clipped to its circle. The background stays visible. Uncover the picture with a clockwise sweep starting at twelve o’clock. For a two-minute timer, the right half is visible at 1:00 and the whole picture is visible at 0:00. Keep the uncovered portion at full brightness. While paused, hold the mask at the current remaining time and update it immediately after a skip.
 
 ### Countdown cues
 
-Center a large, high-contrast numeral above both the picture and its reveal mask. When 10 seconds remain, show **10** once. Leave the portrait clear from 9 through 6 seconds. At 5 seconds, show **5**, then **4**, **3**, **2**, and **1** on successive seconds. At zero, clear the numeral and start the selected emoji rain immediately.
+Center a large, high-contrast numeral above both the picture and its reveal mask. When 10 seconds remain, show **10**. Leave the portrait clear from 9 through 6 seconds. At 5 seconds, show **5**, then **4**, **3**, **2**, and **1** on successive seconds. At zero, clear the numeral and start the selected emoji rain immediately.
 
 Each numeral fades in for 120 ms, holds for 600 ms, and fades out for 180 ms, for a total of 900 ms. The final 100 ms of the second leaves the picture clear. With reduced motion, hold the numeral steady for the same 900 ms. Drive these cues from the same remaining time as the digital clock. A short timer starts with its applicable cue. Pause hides the cue, resume continues at its current point, and returning from the background skips elapsed cues.
+
+A skip jumps directly to the cue, if any, for the resulting remaining time. A cue plays again if the countdown returns to it after skipping back. Cues stay hidden while paused.
 
 ### Timer controls
 
 Label the setup panel **Ready!** and show the selected celebration emoji below Start. Put an icon-only Settings button in the top-right corner of the screen. Keep Customize and Shuffle side by side when they fit.
 
 Above the native duration pickers, show four presets labeled **10 sec**, **1 min**, **2 min**, and **5 min**. Leave extra space between the presets and the picker labels. Tapping a preset updates the pickers and saves the configured duration. The caregiver can fine-tune it before tapping Start. Set durations in whole seconds. Start is disabled at zero. Display minutes and zero-padded seconds during a session, adding hours when needed. Tapping Stop while running or paused immediately ends the session and returns to Ready. The configured duration and artwork remain selected. Stop skips the celebration and requires a single tap.
+
+Show two icon-only skip buttons below Stop and Pause or Resume while Running and Paused. Align Skip back with the left edge of the timer controls container and Skip ahead with its right edge. Use the native numbered circular-arrow symbols `goforward.10` and `gobackward.10` in standard buttons with accessible names “Skip ahead 10 seconds” and “Skip back 10 seconds.” Each button acts on a single tap.
+
+Use one shared 10-second skip interval that a future Settings preference can supply. Skip ahead reduces the session’s remaining time to a minimum of zero. Skip back increases it up to the configured duration. Disable Skip back whenever the timer is at that duration. Update the digits and picture reveal together and preserve the Running or Paused state while time remains. A skip to zero from either state finishes the timer and plays the normal celebration. The configured duration still determines the next Start or Again.
 
 ## Customization
 
@@ -68,9 +74,9 @@ If a subscription ends during a timer, finish the session with its original artw
 
 ## Timing and accessibility
 
-Store a deadline when a session starts or resumes. Derive the digits and overlay from the same remaining time. The uncovered fraction equals elapsed active time divided by configured duration, clamped between zero and one. On pause, save the remaining duration. When the app returns from the background in the same process, reconcile with the deadline before drawing. A timer that elapsed in the background opens in Finished. A paused timer stays paused. Quitting the app or system termination ends the session. Every fresh launch opens in Ready with the saved configured duration and selections. Keep the screen awake while the timer runs in the foreground.
+Store a deadline when a session starts or resumes. Derive the digits and overlay from the same remaining time. The uncovered fraction equals the configured duration minus the remaining time, divided by the configured duration and clamped between zero and one. On pause, save the remaining duration. After a skip, update the deadline while running or the saved remaining duration while paused. When the app returns from the background in the same process, reconcile with the deadline before drawing. A timer that elapsed in the background opens in Finished. A paused timer stays paused. Quitting the app or system termination ends the session. Every fresh launch opens in Ready with the saved configured duration and selections. Keep the screen awake while the timer runs in the foreground.
 
-Keep the timer readable at arm’s length. Use large labeled controls, generous touch areas, screen-reader names for every thumbnail, and a selected state on the active choice. Announce starts, pauses, and completion once per transition. Let a screen-reader user query remaining time on demand. With reduced motion enabled, show a still arrangement of the selected symbol at completion. Confine countdown fades to the numeral and keep the surrounding scene at a steady brightness. On short screens or at large text sizes, shrink the artwork before compressing the control labels.
+Keep the timer readable at arm’s length. Use large labeled controls, generous touch areas, screen-reader names for every thumbnail, and a selected state on the active choice. Announce starts, pauses, and completion once per transition. After a skip, announce the new remaining time or give the usual completion announcement at zero. Let a screen-reader user query remaining time on demand. With reduced motion enabled, show a still arrangement of the selected symbol at completion. Confine countdown fades to the numeral and keep the surrounding scene at a steady brightness. On short screens or at large text sizes, shrink the artwork before compressing the control labels.
 
 ## Acceptance walkthrough
 
@@ -85,3 +91,4 @@ Keep the timer readable at arm’s length. Use large labeled controls, generous 
 9. Rotate or resize the iPad halfway through a countdown. Verify the controls remain reachable and the reveal continues from the same position.
 10. In layout C, choose 10 sec and tap Start. Verify the initial 10, the clear interval, the five individual countdown cues, and the transition from 1 to emoji rain. Pause during a cue, then resume and verify the numeral stays synchronized with the clock.
 11. Start a two-minute timer and quit while it is running. Relaunch before its deadline. Verify Ready shows two minutes and the saved artwork. Repeat after pausing at 0:45 and after reaching Finished. Each fresh launch returns to the same setup.
+12. Start a two-minute timer. Verify the numbered Skip back icon is on the left and Skip ahead on the right, with accessible names for both. Skip ahead while running and back while paused. Verify the digits, picture reveal, and VoiceOver announcement reflect each skip and the paused timer stays paused. Skip back from 1:55 and verify it stops at 2:00 with Skip back disabled. Skip ahead from 0:07 while paused and verify the usual completion announcement and celebration. Tap Again and verify a fresh two-minute timer.
