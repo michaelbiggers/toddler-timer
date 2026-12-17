@@ -95,6 +95,151 @@ final class TimerControlsTests: XCTestCase {
     }
 
     @MainActor
+    func testRunningSkipsAdjustTheCountdownAndRestoreAtMostTheConfiguredDuration() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["5", "1"])
+        app.launch()
+        let skipBack = app.buttons["Skip back 10 seconds"]
+        let skipAhead = app.buttons["Skip ahead 10 seconds"]
+        let remaining = app.staticTexts["Remaining time"]
+        XCTAssertFalse(skipBack.exists)
+        XCTAssertFalse(skipAhead.exists)
+
+        app.buttons["Start"].tap()
+        XCTAssertTrue(skipBack.exists)
+        XCTAssertFalse(skipBack.isEnabled)
+        XCTAssertTrue(skipAhead.isHittable)
+        for button in [skipBack, skipAhead] {
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
+        XCTAssertLessThan(skipBack.frame.midX, skipAhead.frame.midX)
+        XCTAssertGreaterThan(skipAhead.frame.minY, app.buttons["Stop"].frame.maxY)
+        XCTAssertGreaterThan(skipBack.frame.minY, app.buttons["Pause"].frame.maxY)
+
+        app.advanceTestClock("5")
+        XCTAssertTrue(skipBack.isEnabled)
+        skipBack.tap()
+        XCTAssertEqual(remaining.value as? String, "2 minutes")
+        XCTAssertFalse(skipBack.isEnabled)
+
+        app.advanceTestClock("1")
+        XCTAssertEqual(remaining.value as? String, "1 minute, 59 seconds")
+        XCTAssertTrue(skipBack.isEnabled)
+        skipAhead.tap()
+        XCTAssertEqual(remaining.value as? String, "1 minute, 49 seconds")
+        XCTAssertTrue(app.staticTexts["Running"].exists)
+        app.advanceTestClock("1")
+        XCTAssertEqual(remaining.value as? String, "1 minute, 48 seconds")
+        skipBack.tap()
+        XCTAssertEqual(remaining.value as? String, "1 minute, 58 seconds")
+
+        app.buttons["Stop"].tap()
+        XCTAssertTrue(app.staticTexts["Ready!"].exists)
+        XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
+        XCTAssertFalse(app.images["Bow celebration"].exists)
+        XCTAssertFalse(skipBack.exists)
+        XCTAssertFalse(skipAhead.exists)
+        app.buttons["Start"].tap()
+        XCTAssertEqual(remaining.value as? String, "2 minutes")
+    }
+
+    @MainActor
+    func testRunningSkipAheadCompletesAndAgainUsesTheConfiguredDuration() {
+        assertSkipAheadCompletesAndAgainUsesTheConfiguredDuration(pauseBeforeSkipping: false)
+    }
+
+    @MainActor
+    func testPausedSkipsHoldTheAdjustedTimeUntilResume() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["5", "20", "1"])
+        app.launch()
+        let skipBack = app.buttons["Skip back 10 seconds"]
+        let skipAhead = app.buttons["Skip ahead 10 seconds"]
+        let remaining = app.staticTexts["Remaining time"]
+        let resume = app.buttons["Resume"]
+        let stop = app.buttons["Stop"]
+
+        app.buttons["Start"].tap()
+        app.advanceTestClock("5")
+        app.buttons["Pause"].tap()
+        XCTAssertEqual(remaining.value as? String, "1 minute, 55 seconds")
+        for button in [skipBack, skipAhead] {
+            XCTAssertTrue(button.isHittable)
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            XCTAssertGreaterThan(button.frame.minY, resume.frame.maxY)
+            XCTAssertGreaterThan(button.frame.minY, stop.frame.maxY)
+        }
+        XCTAssertLessThan(skipBack.frame.midX, skipAhead.frame.midX)
+
+        skipBack.tap()
+        XCTAssertEqual(remaining.value as? String, "2 minutes")
+        XCTAssertFalse(skipBack.isEnabled)
+        skipAhead.tap()
+        XCTAssertEqual(remaining.value as? String, "1 minute, 50 seconds")
+        XCTAssertTrue(skipBack.isEnabled)
+
+        app.advanceTestClock("20")
+        XCTAssertTrue(app.staticTexts["Paused"].exists)
+        XCTAssertEqual(remaining.value as? String, "1 minute, 50 seconds")
+        resume.tap()
+        app.advanceTestClock("1")
+        XCTAssertTrue(app.staticTexts["Running"].exists)
+        XCTAssertEqual(remaining.value as? String, "1 minute, 49 seconds")
+
+        app.buttons["Pause"].tap()
+        skipBack.tap()
+        XCTAssertEqual(remaining.value as? String, "1 minute, 59 seconds")
+        stop.tap()
+        XCTAssertTrue(app.staticTexts["Ready!"].exists)
+        XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
+        XCTAssertFalse(app.images["Bow celebration"].exists)
+        XCTAssertFalse(skipBack.exists)
+        XCTAssertFalse(skipAhead.exists)
+        app.buttons["Start"].tap()
+        XCTAssertEqual(remaining.value as? String, "2 minutes")
+    }
+
+    @MainActor
+    func testPausedSkipAheadCompletesAndAgainUsesTheConfiguredDuration() {
+        assertSkipAheadCompletesAndAgainUsesTheConfiguredDuration(pauseBeforeSkipping: true)
+    }
+
+    @MainActor
+    private func assertSkipAheadCompletesAndAgainUsesTheConfiguredDuration(pauseBeforeSkipping: Bool) {
+        let app = makeApp()
+        app.configureTestClock(steps: ["113", "4"])
+        app.launch()
+        let skipBack = app.buttons["Skip back 10 seconds"]
+        let skipAhead = app.buttons["Skip ahead 10 seconds"]
+        let finished = app.staticTexts["Time’s up!"]
+        let remaining = app.staticTexts["Remaining time"]
+        let celebration = app.images["Bow celebration"]
+
+        app.buttons["Start"].tap()
+        app.advanceTestClock("113")
+        if pauseBeforeSkipping {
+            app.buttons["Pause"].tap()
+        }
+        XCTAssertEqual(remaining.value as? String, "7 seconds")
+        skipAhead.tap()
+        XCTAssertTrue(finished.exists)
+        XCTAssertEqual(remaining.value as? String, "0 seconds")
+        XCTAssertTrue(celebration.exists)
+        XCTAssertFalse(skipBack.exists)
+        XCTAssertFalse(skipAhead.exists)
+
+        app.advanceTestClock("4")
+        XCTAssertTrue(finished.exists)
+        XCTAssertFalse(celebration.exists)
+        app.buttons["Again"].tap()
+        XCTAssertTrue(app.staticTexts["Running"].exists)
+        XCTAssertEqual(remaining.value as? String, "2 minutes")
+        XCTAssertFalse(celebration.exists)
+    }
+
+    @MainActor
     private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
