@@ -1,6 +1,6 @@
 ---
 name: vectorcraft-art
-description: Create batches of original cartoon pictures or backgrounds for Toddler Timer using the VectorCraft connector. Use when given one or more artwork concepts that each need an editable VectorCraft project and a PNG preview.
+description: Create original Toddler Timer portraits and backgrounds in VectorCraft, add collection palettes to existing illustrations, and export collection PNGs.
 ---
 
 # VectorCraft artwork for Toddler Timer
@@ -38,13 +38,26 @@ When the configured VectorCraft MCP endpoint is `127.0.0.1:7979` and the connect
 
 ## Make the artwork
 
-Treat each concept as one illustration with two deliverables. Infer picture or background from the concept where clear. Use a shared lowercase, hyphenated basename ending in `-portrait` for a picture or `-background` for a scene. Preserve existing artwork unless the user asked to revise it.
+Keep one editable project per illustration. Infer picture or background from the concept where clear. Use a shared lowercase, hyphenated basename ending in `-portrait` for a picture or `-background` for a scene. Preserve existing artwork unless the user asked to revise it.
 
-Review `art/images/dog-portrait.png` and `art/images/fall-background.png` for the house style. Use original, lighthearted cartoon art with rounded forms, expressive faces, and a warm palette. Match the existing sizing unless the request specifies otherwise.
+Review `art/images/portraits/dog-portrait.png` and `art/images/backgrounds/fall-background.png` for the house style. Use original, lighthearted cartoon art with rounded forms and expressive faces. Match the existing sizing unless the request specifies otherwise.
 
 - **Picture.** Export at 1024 × 1024. Keep the face or main feature centered with room for the timer's circular crop. Check that the subject stays readable as it is progressively revealed.
 - **Background.** Export at 1600 × 1920. Fill the canvas and keep the center visually quiet behind the timer. Keep important detail away from edges that may crop on iPhone or iPad.
 
-Build editable vector objects through MCP. If authoring temporary SVG for import, open it through VectorCraft MCP and keep the named shapes and groups editable in the resulting project. Save `art/src/<basename>.vectorcraft`, reopen it through MCP, and export `art/images/<basename>.png` from that saved project. Keep intermediate files outside the deliverable folders.
+Build editable vector objects through MCP. If authoring temporary SVG for import, open it through VectorCraft MCP and keep the named shapes and groups editable in the resulting project.
 
-For each concept, verify that both files exist, the project reopens, and the PNG renders at the expected dimensions. Inspect the PNG for crop and visual fit. Report the matching source and preview paths for every completed concept and the cause of any incomplete pair.
+## Collection palettes
+
+Share paths, layer order, artboard, and crop across collections. Give each collection a named color group in the project. Use matching paint roles across groups, such as `fur-base`, `fur-shadow`, `muzzle`, and `backdrop`. Give independently recolorable parts separate roles even when their current swatches have identical values.
+
+- **Subtle** carries the muted, vintage storybook palette with gentle separation between neighboring tones. Use the existing rendering as the Subtle reference when adding a collection to an illustration.
+- **Vivid** uses bolder focal colors and stronger separation between the subject and its surroundings. Choose colors by role. Vivid and future collections may change the subject’s identity colors, including Fox’s fur. Keep the subject recognizable at picker size and preserve meaning-bearing cues such as which traffic light is lit.
+
+## Save and export
+
+Save the project with Subtle visible and the assignments for every collection recoverable from the file. Use `art/src/portraits/` or `art/src/backgrounds/` for the source and the corresponding directory under `art/images/` for exports. Keep intermediate files outside these directories.
+
+Give each new collection export the suffix `--<collection>.png` using the lowercase, hyphenated collection name. For example, `fox-portrait.vectorcraft` supplies both `fox-portrait--subtle.png` and `fox-portrait--vivid.png`. Migrate an existing unsuffixed PNG when its illustration gains a second palette. Check references to that PNG when renaming it.
+
+Reopen the saved project through MCP and export each requested palette from its stored assignments. Verify the PNG dimensions and compare the collections at picker size. Check portraits in the circular crop and backgrounds behind a portrait. The collections should be distinguishable and the subject easy to recognize. Report the source and each rendered path, identifying any export that could not be completed and why.
