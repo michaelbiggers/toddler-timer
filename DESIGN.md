@@ -53,6 +53,16 @@ Show two icon-only skip buttons below Stop and Pause or Resume while Running and
 
 Use one shared 10-second skip interval that a future Settings preference can supply. Skip ahead reduces the session’s remaining time to a minimum of zero. Skip back increases it up to the configured duration. Disable Skip back whenever the timer is at that duration. Update the digits and picture reveal together and preserve the Running or Paused state while time remains. A skip to zero from either state finishes the timer and plays the normal celebration. The configured duration still determines the next Start or Again.
 
+### Parental gate
+
+By default, tapping Settings from Ready starts a caregiver check. Pass once to open the whole Settings sheet and change its preferences for that visit. Closing Settings ends the visit. Canceling the check returns to Ready. In **Parental gate**, let families turn the check for opening Settings off or back on. While that toggle is off, Settings opens directly and editing parental gate preferences requires a check. Each protected action has its own rule about whether a check is required.
+
+Use one device-local check method across protected actions. Default to **Math Question** and offer **Device Unlock** and **PIN**. Show a single-digit multiplication question from a curated bank of 20–50 questions in a bottom sheet with three distinct tappable answers and Cancel. Pick a fresh question after a wrong answer and allow retries. Use the system’s biometrics or passcode for Device Unlock and a four-digit app PIN for PIN. Enable Device Unlock after successful system authentication. Enable PIN after matching entries. Keep the existing method if setup is canceled or fails.
+
+Give brief feedback after a wrong PIN. After five wrong PIN entries in the running app, pause PIN entry for 30 seconds. Canceling a check keeps the retry count and any cooldown. A fresh launch clears both. The selected method, saved PIN, and Settings toggle persist.
+
+Offer **Reset to Math Question** from the PIN prompt and when Device Unlock becomes unavailable. Explain that resetting changes the method for all protected actions on the device. A correct answer to a fresh math question resets the method and completes the pending check. Canceling recovery preserves the current method. A successful check covers only the action or in-progress flow that requested it.
+
 ## Customization
 
 “Customize” opens one sheet from setup. Keep its title, tabs, and close action in view while the grid scrolls. Use four columns on each tab. Give the active tile a checkmark and outline. Tapping an available choice applies it immediately. Closing returns to setup with the duration intact.
