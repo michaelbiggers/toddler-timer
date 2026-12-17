@@ -1,0 +1,472 @@
+<!doctype html>
+<!-- Throwaway Customize prototype. Compare free, subscriber, and lapsed layouts in both artwork tabs with ?variant=free|subscriber|lapsed&tab=image|background. Open this file directly. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customize · Custom artwork prototype</title>
+<style>
+  * { box-sizing: border-box }
+  :root {
+    color-scheme: light;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #182b27;
+    background: #e8eee9;
+    --accent: #25695b;
+    --line: #dce3de;
+    --muted: #536963;
+  }
+  body { margin: 0; min-height: 100svh; padding: 28px 16px 22px; display: grid; justify-items: center; align-content: center; gap: 16px }
+  button, input { font: inherit }
+  button { cursor: pointer; color: inherit; border: 0; background: none; padding: 0 }
+  button:focus-visible, input:focus-visible { outline: 3px solid #237e68; outline-offset: 3px }
+  button:disabled { cursor: default }
+  [hidden] { display: none !important }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .phone {
+    width: min(100%, 424px);
+    height: min(790px, calc(100svh - 110px));
+    min-height: 410px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 34px;
+    background: #b6ceb1;
+    border: 1px solid #c7d5cb;
+    box-shadow: 0 16px 50px #253f3426;
+  }
+  .scene {
+    flex: none;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    background-image: linear-gradient(#15272238, #15272238), var(--scene);
+    background-position: center 52%;
+    background-size: cover;
+  }
+  .scene img { width: 40px; height: 40px; border: 2px solid white; object-fit: cover; border-radius: 50% }
+  .sheet { min-height: 0; flex: 1; display: flex; flex-direction: column; background: #fff; border-radius: 24px 24px 0 0; margin-top: -8px }
+  .handle { width: 33px; height: 4px; border-radius: 3px; background: #ced5d0; margin: 8px auto 4px }
+  .title { position: relative; text-align: center; padding: 9px 16px 12px }
+  .title h1 { font-size: 18px; margin: 0; letter-spacing: -.025em }
+  .title button { position: absolute; right: 18px; top: 0; min-height: 42px; color: var(--accent); font-size: 14px; font-weight: 650 }
+  .tabs { display: flex; gap: 3px; background: #edf0ee; margin: 0 18px 12px; padding: 3px; border-radius: 10px }
+  .tabs button { flex: 1; min-height: 34px; border-radius: 8px; font-size: 13px; font-weight: 620; white-space: nowrap }
+  .tabs [aria-selected="true"] { background: #fff; box-shadow: 0 1px 3px #253f3423 }
+  .contents { overflow-y: auto; padding: 18px 18px 24px; border-top: 1px solid var(--line); scrollbar-width: thin }
+  .custom { border-radius: 19px; background: #f3f7f4; padding: 13px 11px 11px; border: 1px solid #e3ebe5 }
+  .section-head { padding: 0 3px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px }
+  h2 { margin: 0; font-size: 15px; letter-spacing: -.016em }
+  h3 { font-size: 13px; margin: 0 0 10px; font-weight: 650 }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; align-items: start }
+  .custom .grid { row-gap: 10px }
+  .item { min-width: 0; position: relative; align-self: start }
+  .tile { width: 100%; display: grid; justify-items: center; gap: 6px; font-size: 11px; font-weight: 650; line-height: 1.2; text-align: center }
+  .tile-label { overflow-wrap: anywhere; min-height: 14px }
+  .thumb { width: 100%; aspect-ratio: 1; position: relative; display: grid; place-items: center; border-radius: 50%; background: #dbe8de }
+  .thumb img { display: block; width: 100%; height: 100%; position: absolute; inset: 0; border-radius: inherit; object-fit: cover }
+  .tile[aria-pressed="true"] .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--accent); pointer-events: none }
+  .background .thumb:not(.empty):not(.plus) { aspect-ratio: 5 / 6; border-radius: 13px }
+  .badge { position: absolute; right: 0; bottom: 0; z-index: 1; display: grid; place-items: center; border-radius: 50%; width: 21px; height: 21px; background: var(--accent); color: #fff; font-size: 12px; border: 1px solid #fff }
+  .lock::before { content: ""; width: 7px; height: 6px; background: white; border-radius: 1px; margin-top: 3px }
+  .lock::after { content: ""; position: absolute; top: 5px; width: 5px; height: 5px; border: 1px solid white; border-radius: 4px 4px 0 0 }
+  .edit { position: absolute; top: -5px; right: -5px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 17px; font-weight: 700 }
+  .edit span { width: 23px; height: 23px; display: grid; place-items: center; background: #fff; color: #23483e; border-radius: 50%; box-shadow: 0 1px 4px #17312a40; line-height: 1; padding-bottom: 5px }
+  .empty { border: 1.5px dashed #829a8d; background: #f9fcfa }
+  .plus { color: var(--accent); background: #e0eee5; font-size: 29px; font-weight: 400 }
+  .plus:hover { background: #cfe6d8 }
+  .saved { border-top: 1px solid #dce7df; margin-top: 13px; padding-top: 13px }
+  .saved h3 { color: var(--muted) }
+  .bundled { margin-top: 19px }
+  .bundled h2 { margin-bottom: 12px }
+  .scenario {
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 19px;
+    color: #fff;
+    background: #203b33;
+    box-shadow: 0 4px 12px #273e3530;
+  }
+  .scenario button, .scenario .label { font-size: 12px; white-space: nowrap; border-radius: 14px }
+  .scenario button { min-height: 38px; padding-inline: 12px; font-weight: 650 }
+  .scenario button[aria-pressed="true"] { color: #1a3e32; background: #e3f2e9 }
+  .scenario .label { color: #d2e3d9; padding-inline: 9px 6px }
+  dialog { width: min(calc(100% - 32px), 365px); border: 1px solid var(--line); border-radius: 22px; color: inherit; padding: 19px; box-shadow: 0 14px 50px #14282040 }
+  dialog::backdrop { background: #14282066 }
+  dialog h2 { font-size: 19px; margin-bottom: 12px }
+  dialog p { font-size: 14px; color: var(--muted) }
+  .actions { display: grid; gap: 8px }
+  .actions button { border-radius: 11px; min-height: 42px; background: #edf4ef; padding: 8px 12px; font-weight: 625; font-size: 14px }
+  .actions .primary { background: var(--accent); color: #fff }
+  .actions .danger { color: #99372d }
+  .review-art { height: 145px; display: grid; place-items: center; border-radius: 14px; background-position: center; background-size: cover; margin-bottom: 12px }
+  .review-art img { height: 85px; width: 85px; border: 3px solid white; border-radius: 50%; object-fit: cover }
+  .name { width: 100%; min-height: 42px; padding: 8px 10px; margin: 5px 0 12px; border: 1px solid #aabfb1; border-radius: 9px }
+  .name-label { font-size: 13px; font-weight: 650 }
+  .closed { display: grid; place-content: center; gap: 14px; text-align: center; padding: 12px; flex: 1; min-height: 0; background: #edf5ed }
+  .closed strong { font-size: 28px; letter-spacing: -.04em }
+  .closed button { background: var(--accent); color: #fff; min-height: 44px; border-radius: 13px; padding: 0 20px }
+  @media (max-width: 470px) {
+    body { padding: 8px 8px 10px; gap: 8px }
+    .phone { height: calc(100svh - 70px); border-radius: 26px }
+    .scenario button { padding-inline: 9px }
+    .contents { padding-inline: 14px }
+    .scene { height: 45px }
+    .scene img { width: 32px; height: 32px }
+  }
+</style>
+</head>
+<body>
+<main class="phone" aria-label="Toddler Timer preview">
+  <div class="scene" aria-label="Current artwork"><img id="scene-portrait" alt=""></div>
+  <section class="sheet" aria-labelledby="customize-title">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="title"><h1 id="customize-title">Customize</h1><button id="close">Close</button></div>
+    <div class="tabs" role="tablist" aria-label="Customize category">
+      <button role="tab" id="image-tab" data-tab="image" aria-controls="contents">Image</button>
+      <button role="tab" id="background-tab" data-tab="background" aria-controls="contents">Background</button>
+      <button role="tab" id="celebration-tab" data-tab="celebration" aria-controls="contents">Celebration</button>
+    </div>
+    <div id="contents" class="contents" role="tabpanel"></div>
+  </section>
+  <div class="closed" hidden><strong>2:00</strong><button id="open">Customize</button></div>
+</main>
+<nav class="scenario" aria-label="Prototype plan">
+  <span class="label">Preview</span>
+  <button data-plan="free">Free</button>
+  <button data-plan="subscriber">Subscriber</button>
+  <button data-plan="lapsed">Lapsed</button>
+  <button id="reset">Reset</button>
+</nav>
+<dialog aria-labelledby="action-title">
+  <h2 id="action-title"></h2>
+  <div id="action-content"></div>
+</dialog>
+<input id="photo" type="file" accept="image/*" hidden>
+<div class="sr" role="status" id="status"></div>
+<script>
+  const fromAsset = name => `ToddlerTimer/Assets.xcassets/${name}.imageset/${name}.png`;
+  const builtIn = {
+    image: [['Puppy'], ['Fox'], ['Bear'], ['Bunny'], ['Kitten'], ['Airplane'], ['Apple'], ['Cow'], ['Excavator'], ['Flashlight'], ['Goldfish'], ['Octopus'], ['Red Light', 'RedLight'], ['Rocket Ship', 'RocketShip'], ['Strawberry'], ['Trash Truck', 'TrashTruck']],
+    background: [['Orchard'], ['Meadow'], ['Sunset'], ['Beach'], ['Snowy Woods', 'SnowyWoods']]
+  };
+  const samples = {
+    image: [['Milo', 'Kitten'], ['My rocket', 'RocketShip'], ['Puddle', 'Fox'], ['Goldie', 'Goldfish'], ['Little bear', 'Bear'], ['Blue truck', 'TrashTruck'], ['Bun', 'Bunny'], ['Red plane', 'Airplane'], ['Dot', 'Cow'], ['Berry', 'Strawberry']],
+    background: [['Our beach', 'Beach'], ['Winter walk', 'SnowyWoods'], ['Evening sky', 'Sunset'], ['Picnic field', 'Meadow'], ['Apple picking', 'Orchard']]
+  };
+  const planCounts = {
+    free: { image: 0, background: 1 },
+    subscriber: { image: 7, background: 3 },
+    lapsed: { image: 4, background: 2 }
+  };
+  const contents = document.querySelector('#contents');
+  const dialog = document.querySelector('dialog');
+  const photo = document.querySelector('#photo');
+  const subscriberLimit = 8;
+  let nextId = 0;
+  let states = {};
+  let pending = null;
+  const query = new URLSearchParams(location.search);
+  let plan = Object.hasOwn(planCounts, query.get('variant')) ? query.get('variant') : 'free';
+  let tab = ['image', 'background', 'celebration'].includes(query.get('tab')) ? query.get('tab') : 'image';
+
+  function resetState() {
+    states = Object.fromEntries(Object.entries(planCounts).map(([planName, counts]) => {
+      const libraries = {};
+      const selection = {};
+      for (const kind of ['image', 'background']) {
+        libraries[kind] = samples[kind].slice(0, counts[kind]).map(([name, asset]) => ({
+          id: `custom-${nextId++}`, name, src: fromAsset(asset)
+        }));
+        selection[kind] = libraries[kind][0]?.id ?? builtIn[kind][0][0];
+      }
+      return [planName, { libraries, selection, celebration: '🎀' }];
+    }));
+  }
+
+  const state = () => states[plan];
+  const noun = kind => kind === 'image' ? 'portrait' : 'background';
+  const limit = () => plan === 'subscriber' ? subscriberLimit : 1;
+  const list = kind => state().libraries[kind];
+  function selected(kind) {
+    const id = state().selection[kind];
+    const item = list(kind).find(art => art.id === id);
+    if (item) return item;
+    const [name, asset] = builtIn[kind].find(([name]) => name === id) ?? builtIn[kind][0];
+    return { name, src: fromAsset(asset ?? name) };
+  }
+
+  function node(tag, className, label) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (label) element.textContent = label;
+    return element;
+  }
+  function button(className, label, action) {
+    const element = node('button', className, label);
+    element.type = 'button';
+    element.addEventListener('click', action);
+    return element;
+  }
+  function image(src) {
+    const element = node('img');
+    element.src = src;
+    element.alt = '';
+    return element;
+  }
+  function announce(message) {
+    document.querySelector('#status').textContent = message;
+  }
+  function changeLocation() {
+    history.replaceState(null, '', `?variant=${plan}&tab=${tab}`);
+  }
+  function choose(selection) {
+    state().selection[tab] = selection;
+    render(`[data-selection="${selection}"]`);
+  }
+
+  function artwork(item, { custom = false, locked = false, canEdit = true } = {}) {
+    const active = state().selection[tab] === item.id;
+    const wrapper = node('div', 'item');
+    const tile = button('tile', '', () => locked ? upgrade() : choose(item.id));
+    tile.dataset.selection = item.id;
+    tile.setAttribute('aria-label', locked ? `${item.name}, locked` : item.name);
+    tile.setAttribute('aria-pressed', active);
+    const thumb = node('span', 'thumb');
+    thumb.append(image(item.src));
+    if (locked || active) {
+      const badge = node('span', locked ? 'badge lock' : 'badge', active ? '✓' : '');
+      badge.setAttribute('aria-hidden', 'true');
+      thumb.append(badge);
+    }
+    tile.append(thumb, node('span', 'tile-label', item.name));
+    wrapper.append(tile);
+    if (custom) {
+      const edit = button('edit', '', () => itemMenu(item, canEdit));
+      edit.setAttribute('aria-label', `Manage ${item.name}`);
+      edit.append(node('span', '', '…'));
+      wrapper.append(edit);
+    }
+    return wrapper;
+  }
+
+  function emptySlot() {
+    const slot = node('div');
+    slot.setAttribute('aria-hidden', 'true');
+    slot.append(node('span', 'thumb empty'));
+    return slot;
+  }
+
+  function addOrUpgrade(canAdd) {
+    const control = button('tile', '', () => canAdd ? sourceMenu(tab) : upgrade(true));
+    control.setAttribute('aria-label', canAdd ? `Add ${noun(tab)}` : 'Upgrade for more custom artwork slots');
+    control.append(node('span', 'thumb plus', '+'), node('span', 'tile-label', canAdd ? 'Add' : 'Upgrade'));
+    return control;
+  }
+
+  function renderCustom() {
+    const items = list(tab);
+    const overLimit = items.length > limit();
+    const section = node('section', 'custom');
+    const header = node('header', 'section-head');
+    header.append(node('h2', '', tab === 'image' ? 'Custom portraits' : 'Custom backgrounds'));
+    section.append(header);
+    const grid = node('div', `grid ${tab}`);
+    if (plan === 'subscriber') {
+      for (const item of items) grid.append(artwork(item, { custom: true }));
+      if (items.length < limit()) grid.append(addOrUpgrade(true));
+      for (let i = items.length + 1; i < limit(); i++) grid.append(emptySlot());
+    } else if (items.length === 0) {
+      grid.append(addOrUpgrade(true));
+    } else if (overLimit) {
+      grid.append(addOrUpgrade(false));
+    } else {
+      grid.append(artwork(items[0], { custom: true }), addOrUpgrade(false));
+    }
+    section.append(grid);
+    if (overLimit) {
+      const saved = node('section', 'saved');
+      const savedGrid = node('div', `grid ${tab}`);
+      for (const item of items) savedGrid.append(artwork(item, { custom: true, canEdit: false }));
+      saved.append(node('h3', '', 'Saved artwork'), savedGrid);
+      section.append(saved);
+    }
+    return section;
+  }
+
+  function render(focusSelector) {
+    const scrollPosition = contents.scrollTop;
+    for (const control of document.querySelectorAll('[data-plan]')) {
+      control.setAttribute('aria-pressed', control.dataset.plan === plan);
+    }
+    for (const control of document.querySelectorAll('[data-tab]')) {
+      const active = control.dataset.tab === tab;
+      control.setAttribute('aria-selected', active);
+      control.tabIndex = active ? 0 : -1;
+    }
+    const portrait = selected('image');
+    const background = selected('background');
+    const scene = document.querySelector('.scene');
+    scene.style.setProperty('--scene', `url("${background.src}")`);
+    scene.setAttribute('aria-label', `Current artwork: ${portrait.name} on ${background.name}`);
+    document.querySelector('#scene-portrait').src = portrait.src;
+    contents.setAttribute('aria-labelledby', `${tab}-tab`);
+    contents.replaceChildren();
+    if (tab === 'celebration') {
+      const grid = node('div', 'grid');
+      for (const emoji of ['🎀', '🎉', '⭐', '❤️', '✨', '🎈', '👍', '🎂']) {
+        const choice = button('thumb', emoji, () => {
+          state().celebration = emoji;
+          render(`[data-emoji="${emoji}"]`);
+        });
+        choice.dataset.emoji = emoji;
+        choice.setAttribute('aria-pressed', state().celebration === emoji);
+        grid.append(choice);
+      }
+      contents.append(grid);
+    } else {
+      const section = node('section', 'bundled');
+      const grid = node('div', `grid ${tab}`);
+      builtIn[tab].forEach(([name, asset], i) => {
+        grid.append(artwork({ name, id: name, src: fromAsset(asset ?? name) }, { locked: i >= 2 && plan !== 'subscriber' }));
+      });
+      section.append(node('h2', '', tab === 'image' ? 'Built-in portraits' : 'Built-in backgrounds'), grid);
+      contents.append(renderCustom(), section);
+    }
+    contents.scrollTop = scrollPosition;
+    if (focusSelector) contents.querySelector(focusSelector)?.focus({ preventScroll: true });
+  }
+
+  function showDialog(title, ...children) {
+    document.querySelector('#action-title').textContent = title;
+    document.querySelector('#action-content').replaceChildren(...children);
+    if (!dialog.open) dialog.showModal();
+  }
+  function actions(...options) {
+    const group = node('div', 'actions');
+    for (const [label, action, style = ''] of options) group.append(button(style, label, action));
+    group.append(button('', 'Cancel', () => dialog.close()));
+    return group;
+  }
+  function check(continueFlow) {
+    showDialog('Caregiver check', node('p', '', 'Prototype check'), actions(['Continue', continueFlow, 'primary']));
+  }
+  function upgrade(custom = false) {
+    const offer = () => showDialog('Upgrade', node('p', '', custom ? `Unlock ${subscriberLimit} custom slots for portraits and ${subscriberLimit} for backgrounds.` : 'Unlock all built-in portraits and backgrounds.'), actions(['Preview subscriber layout', () => {
+      dialog.close();
+      switchPlan('subscriber');
+    }, 'primary']));
+    if (custom) check(offer);
+    else offer();
+  }
+  function sourceMenu(kind, item) {
+    check(() => pickSource(kind, item));
+  }
+  function pickSource(kind, item) {
+    showDialog(item ? `Replace ${item.name}` : `Add ${noun(kind)}`, actions(
+      ['Choose Photo', () => {
+        pending = { kind, item };
+        photo.value = '';
+        photo.click();
+      }, 'primary'],
+      ['Use a sample image', () => {
+        const current = list(kind).length;
+        const [name, asset] = samples[kind][(current + Number(Boolean(item))) % samples[kind].length];
+        preview(kind, item, fromAsset(asset), name);
+      }]
+    ));
+  }
+  photo.addEventListener('change', () => {
+    const file = photo.files[0];
+    if (!pending || !file) return;
+    const { kind, item } = pending;
+    preview(kind, item, URL.createObjectURL(file), `Custom ${noun(kind)} ${list(kind).length + 1}`);
+  });
+  function preview(kind, original, src, name) {
+    const art = node('div', 'review-art');
+    art.style.backgroundImage = `url("${kind === 'image' ? selected('background').src : src}")`;
+    art.append(image(kind === 'image' ? src : selected('image').src));
+    const label = node('label', 'name-label', 'Artwork name');
+    const input = node('input', 'name');
+    input.id = 'artwork-name';
+    input.value = name;
+    label.htmlFor = input.id;
+    const save = () => {
+      const item = { id: original?.id ?? `custom-${nextId++}`, name: input.value.trim() || name, src };
+      const items = list(kind);
+      if (original) items[items.indexOf(original)] = item;
+      else items.push(item);
+      dialog.close();
+      render(`[data-selection="${item.id}"]`);
+      announce(`${item.name} ${original ? 'replaced' : 'saved'}`);
+    };
+    showDialog(original ? `Replace ${original.name}` : `Preview ${noun(kind)}`, art, label, input, actions(
+      [original ? 'Save Replacement' : 'Save', save, 'primary'],
+      ['Choose another image', () => pickSource(kind, original)]
+    ));
+  }
+  function itemMenu(item, canEdit) {
+    const kind = tab;
+    const options = [];
+    if (canEdit) options.push(['Edit', () => sourceMenu(kind, item), 'primary']);
+    options.push(['Delete', () => check(() => showDialog(`Delete ${item.name}?`, actions(['Delete', () => {
+      const items = list(kind);
+      items.splice(items.indexOf(item), 1);
+      if (state().selection[kind] === item.id) state().selection[kind] = builtIn[kind][0][0];
+      dialog.close();
+      render();
+      announce(`${item.name} deleted`);
+    }, 'danger']))), 'danger']);
+    showDialog(item.name, actions(...options));
+  }
+
+  function switchPlan(next) {
+    plan = next;
+    changeLocation();
+    contents.scrollTop = 0;
+    render();
+  }
+  function switchTab(next) {
+    tab = next;
+    changeLocation();
+    contents.scrollTop = 0;
+    render();
+  }
+  for (const control of document.querySelectorAll('[data-plan]')) {
+    control.addEventListener('click', () => switchPlan(control.dataset.plan));
+  }
+  for (const control of document.querySelectorAll('[data-tab]')) {
+    control.addEventListener('click', () => switchTab(control.dataset.tab));
+  }
+  document.querySelector('.tabs').addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    const tabs = ['image', 'background', 'celebration'];
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    event.preventDefault();
+    switchTab(next);
+    document.querySelector('#' + next + '-tab').focus();
+  });
+  document.querySelector('#reset').addEventListener('click', () => {
+    resetState();
+    render();
+    announce('Sample artwork reset');
+  });
+  document.querySelector('#close').addEventListener('click', () => {
+    document.querySelector('.sheet').hidden = true;
+    document.querySelector('.closed').hidden = false;
+    document.querySelector('#open').focus();
+  });
+  document.querySelector('#open').addEventListener('click', () => {
+    document.querySelector('.sheet').hidden = false;
+    document.querySelector('.closed').hidden = true;
+    document.querySelector('#' + tab + '-tab').focus();
+  });
+  resetState();
+  render();
+</script>
+</body>
+</html>
