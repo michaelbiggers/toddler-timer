@@ -22,3 +22,12 @@ A piece of **custom artwork** used as the scene behind the timer.
 
 **Custom artwork slot**:
 A displayed position in the custom portrait or custom background section that can hold one piece of **custom artwork**. Filled slots appear together before empty slots.
+
+**Parental gate**:
+The app’s protection that requires a **caregiver check** before a protected action can proceed.
+
+**Caregiver check**:
+A single confirmation for the protected action that opened the **parental gate**.
+
+**Check method**:
+The family’s chosen way to complete a **caregiver check** across protected actions.
