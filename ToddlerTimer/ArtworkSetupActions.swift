@@ -21,7 +21,11 @@ struct ArtworkSetupActions: View {
 
     private var customizeButton: some View {
         Button(action: customize) {
-            Label("Customize", systemImage: "slider.horizontal.3")
+            Label {
+                Text("Customize").font(.fredokaSecondary())
+            } icon: {
+                Image(systemName: "slider.horizontal.3")
+            }
                 .fixedSize(horizontal: true, vertical: false)
                 .frame(minHeight: 44)
         }
@@ -29,7 +33,11 @@ struct ArtworkSetupActions: View {
 
     private var shuffleButton: some View {
         Button(action: shuffle) {
-            Label("Shuffle", systemImage: "shuffle")
+            Label {
+                Text("Shuffle").font(.fredokaSecondary())
+            } icon: {
+                Image(systemName: "shuffle")
+            }
                 .fixedSize(horizontal: true, vertical: false)
                 .frame(minHeight: 44)
         }

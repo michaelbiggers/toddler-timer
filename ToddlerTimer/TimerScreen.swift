@@ -250,10 +250,12 @@ struct ReadyPanel: View {
     let start: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    @ScaledMetric(relativeTo: .title2) private var headingSize = 22
+
     var body: some View {
         VStack(spacing: 8) {
             Text("Ready!")
-                .font(.title2.weight(.semibold))
+                .font(.fredokaDisplay(size: headingSize))
                 .accessibilityAddTraits(.isHeader)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
@@ -268,6 +270,7 @@ struct ReadyPanel: View {
 
             Button(action: start) {
                 Text("Start")
+                    .font(.fredokaPrimary())
                     .foregroundStyle(duration == 0 ? TimerPalette.ink : .white)
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
@@ -287,7 +290,7 @@ struct ReadyPanel: View {
             Text(title)
                 .frame(maxWidth: .infinity, minHeight: 34)
         }
-        .font(.subheadline.weight(.medium))
+        .font(.fredokaSecondary(size: 15, relativeTo: .subheadline))
         .buttonStyle(.bordered)
     }
 }

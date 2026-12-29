@@ -8,21 +8,19 @@ struct SessionPanel: View {
     let stop: () -> Void
     let skip: (TimerSession.SkipDirection) -> Void
 
-    @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 64
+    @ScaledMetric(relativeTo: .title2) private var headingSize = 22
 
     var body: some View {
         VStack(spacing: 12) {
             Text(heading)
-                .font(.title2.weight(.semibold))
+                .font(.fredokaDisplay(size: headingSize))
                 .accessibilityAddTraits(.isHeader)
 
-            Text(clock)
-                .font(.system(size: clockSize, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.35)
-                .accessibilityLabel("Remaining time")
-                .accessibilityValue(sample.spokenTime)
+            ClockDisplay(time: clock)
+                .accessibilityRepresentation {
+                    Text("Remaining time")
+                        .accessibilityValue(sample.spokenTime)
+                }
 
             HStack(spacing: 8) {
                 switch sample.phase {
@@ -89,6 +87,7 @@ struct SessionPanel: View {
     private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             actionLabel(title)
+                .font(.fredokaPrimary())
                 .foregroundStyle(.white)
         }
         .buttonStyle(.borderedProminent)
@@ -97,6 +96,7 @@ struct SessionPanel: View {
     private func secondary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             actionLabel(title)
+                .font(.fredokaSecondary())
         }
         .buttonStyle(.bordered)
     }
@@ -104,5 +104,37 @@ struct SessionPanel: View {
     private func actionLabel(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .frame(maxWidth: .infinity, minHeight: 36)
+    }
+}
+
+private struct ClockDisplay: View {
+    let time: String
+    @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 64
+
+    // At weight 650, Fredoka's widest digit is 0.571 em and the colon is 0.223 em.
+    private let digitWidth: CGFloat = 0.60
+    private let colonWidth: CGFloat = 0.25
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = time.reduce(CGFloat.zero) { $0 + advance(for: $1) }
+            let size = min(clockSize, geometry.size.width / width)
+            HStack(spacing: 0) {
+                ForEach(Array(time.enumerated()), id: \.offset) { _, character in
+                    Text(String(character))
+                        .frame(width: size * advance(for: character))
+                }
+            }
+            .accessibilityHidden(true)
+            .font(.fredokaDisplay(size: size))
+            .lineLimit(1)
+            .minimumScaleFactor(0.35)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(height: clockSize)
+    }
+
+    private func advance(for character: Character) -> CGFloat {
+        character == ":" ? colonWidth : digitWidth
     }
 }

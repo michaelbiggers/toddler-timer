@@ -39,8 +39,12 @@ struct ArtworkCustomization: View {
             .navigationTitle("Customize")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Customize").font(.fredokaSecondary())
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Close") { dismiss() }
+                        .font(.fredokaSecondary())
                 }
             }
         }
@@ -93,6 +97,7 @@ struct ArtworkCustomization: View {
                     } label: {
                         HStack {
                             Text(kind.rawValue)
+                                .font(.fredokaSecondary())
                             Spacer()
                             if category == kind {
                                 Image(systemName: "checkmark")
@@ -127,7 +132,7 @@ private struct ArtworkTile: View {
             VStack(spacing: 8) {
                 thumbnail
                 Text(artwork.name)
-                    .font(.caption.weight(.semibold))
+                    .font(.fredokaSecondary(size: 12, relativeTo: .caption))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }

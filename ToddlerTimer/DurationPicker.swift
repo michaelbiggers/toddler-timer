@@ -28,12 +28,14 @@ struct DurationPicker: View {
             : AnyLayout(VStackLayout(spacing: 0))
         return layout {
             Text(title)
-                .font(.subheadline)
+                .font(.fredokaSecondary(size: 15, relativeTo: .subheadline))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center)
             Picker(title, selection: selection) {
                 ForEach(0..<count, id: \.self) { value in
-                    Text(value.formatted()).tag(value)
+                    Text(value.formatted())
+                        .font(.fredokaPrimary(size: 22))
+                        .tag(value)
                 }
             }
             .pickerStyle(.wheel)

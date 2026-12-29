@@ -36,6 +36,7 @@ struct TimerSettings: View {
                     }
                 }
             }
+            .font(.fredokaRegular)
             .alert("Subscription", isPresented: Binding(
                 get: { subscriptionStatus != nil },
                 set: { if !$0 { subscriptionStatus = nil } }
@@ -47,8 +48,12 @@ struct TimerSettings: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Settings").font(.fredokaRegular)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Close") { dismiss() }
+                        .font(.fredokaRegular)
                 }
             }
         }

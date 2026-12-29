@@ -52,6 +52,7 @@ final class TimerControlsTests: XCTestCase {
         app.buttons["Start"].tap()
         XCTAssertTrue(running.exists)
         XCTAssertEqual(remaining.value as? String, "2 minutes, 25 seconds")
+        XCTAssertEqual(remaining.descendants(matching: .staticText).count, 0)
         XCTAssertFalse(app.buttons["2 min"].exists)
 
         app.advanceTestClock("50.5")
