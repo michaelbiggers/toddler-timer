@@ -22,6 +22,10 @@ extension Font {
     }
 
     static var fredokaRegular: Font {
-        .custom("Fredoka-Regular", size: 17, relativeTo: .body)
+        fredokaRegular(size: 17, relativeTo: .body)
+    }
+
+    static func fredokaRegular(size: CGFloat, relativeTo style: TextStyle) -> Font {
+        .custom("Fredoka-Regular", size: size, relativeTo: style)
     }
 }

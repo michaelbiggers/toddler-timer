@@ -8,13 +8,9 @@ struct SessionPanel: View {
     let stop: () -> Void
     let skip: (TimerSession.SkipDirection) -> Void
 
-    @ScaledMetric(relativeTo: .title2) private var headingSize = 22
-
     var body: some View {
         VStack(spacing: 12) {
-            Text(heading)
-                .font(.fredokaDisplay(size: headingSize))
-                .accessibilityAddTraits(.isHeader)
+            TimerHeading(title: heading)
 
             ClockDisplay(time: clock)
                 .accessibilityRepresentation {
@@ -104,6 +100,17 @@ struct SessionPanel: View {
     private func actionLabel(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .frame(maxWidth: .infinity, minHeight: 36)
+    }
+}
+
+struct TimerHeading: View {
+    let title: LocalizedStringKey
+    @ScaledMetric(relativeTo: .title2) private var size = 22
+
+    var body: some View {
+        Text(title)
+            .font(.fredokaDisplay(size: size))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

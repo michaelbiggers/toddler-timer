@@ -250,13 +250,9 @@ struct ReadyPanel: View {
     let start: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @ScaledMetric(relativeTo: .title2) private var headingSize = 22
-
     var body: some View {
         VStack(spacing: 8) {
-            Text("Ready!")
-                .font(.fredokaDisplay(size: headingSize))
-                .accessibilityAddTraits(.isHeader)
+            TimerHeading(title: "Ready!")
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
                 preset("10 sec", seconds: 10)

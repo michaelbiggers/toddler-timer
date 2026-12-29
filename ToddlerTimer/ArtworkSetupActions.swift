@@ -20,26 +20,22 @@ struct ArtworkSetupActions: View {
     }
 
     private var customizeButton: some View {
-        Button(action: customize) {
-            Label {
-                Text("Customize").font(.fredokaSecondary())
-            } icon: {
-                Image(systemName: "slider.horizontal.3")
-            }
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(minHeight: 44)
-        }
+        button("Customize", symbol: "slider.horizontal.3", action: customize)
     }
 
     private var shuffleButton: some View {
-        Button(action: shuffle) {
+        button("Shuffle", symbol: "shuffle", action: shuffle)
+    }
+
+    private func button(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Label {
-                Text("Shuffle").font(.fredokaSecondary())
+                Text(title).font(.fredokaSecondary())
             } icon: {
-                Image(systemName: "shuffle")
+                Image(systemName: symbol)
             }
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(minHeight: 44)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minHeight: 44)
         }
     }
 }
