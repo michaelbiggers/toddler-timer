@@ -35,7 +35,7 @@ final class ReadyLaunchTests: XCTestCase {
         XCTAssertLessThan(settings.frame.maxY, ready.frame.minY)
         XCTAssertGreaterThan(settings.frame.midX, ready.frame.midX)
         XCTAssertEqual(customize.frame.midY, shuffle.frame.midY, accuracy: 1)
-        XCTAssertGreaterThan(app.staticTexts["Bow selected celebration"].frame.minY, app.buttons["Start"].frame.maxY)
+        XCTAssertGreaterThan(app.buttons["Change finale"].frame.minY, app.buttons["Start"].frame.maxY)
         XCTAssertGreaterThan(app.staticTexts["Hours"].frame.minY - app.buttons["10 sec"].frame.maxY, 10)
         XCTAssertTrue(app.staticTexts["Hours"].exists)
         XCTAssertTrue(app.staticTexts["Minutes"].exists)
@@ -43,10 +43,10 @@ final class ReadyLaunchTests: XCTestCase {
         XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "0")
         XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "2")
         XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "0")
-        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.showsCharacter("Puppy"))
         XCTAssertTrue(app.images["Orchard"].exists)
         app.buttons["Customize"].tap()
-        app.buttons["Celebration"].tap()
+        app.buttons["Finale"].tap()
         XCTAssertTrue(app.buttons["Bow"].isSelected)
     }
 }
