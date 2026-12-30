@@ -145,10 +145,24 @@ final class CelebrationTests: XCTestCase {
 
     @MainActor
     func testReducedMotionSurvivesShuffleAndRelaunchAndKeepsAStillCelebration() {
+        verifyStillFinale(behind: false)
+    }
+
+    @MainActor
+    func testReducedMotionKeepsAStillFinaleBehindTheTimer() {
+        verifyStillFinale(behind: true)
+    }
+
+    @MainActor
+    private func verifyStillFinale(behind: Bool) {
         let app = makeApp()
         app.configureTestClock(steps: ["10", "5"])
         app.launch()
         app.buttons["Settings"].tap()
+        if behind {
+            app.buttons["Finale Placement, In Front"].tap()
+            app.buttons["Behind"].tap()
+        }
         let motion = app.switches["Reduce Finale Motion"]
         XCTAssertEqual(motion.value as? String, "0")
         // The accessibility element spans the row, while the switch is at its trailing edge.
@@ -174,7 +188,9 @@ final class CelebrationTests: XCTestCase {
         app.advanceTestClock("5")
         XCTAssertTrue(effect.exists)
         XCTAssertTrue(app.staticTexts["Time’s up!"].exists)
-        attachScreen(named: "Still hearts with reduced motion")
+        XCTAssertTrue(app.buttons["Again"].isHittable)
+        XCTAssertTrue(app.buttons["Done"].isHittable)
+        attachScreen(named: behind ? "Still hearts behind" : "Still hearts in front")
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
     }
