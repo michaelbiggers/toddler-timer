@@ -164,6 +164,10 @@ final class ArtworkCustomizationTests: XCTestCase {
 }
 
 extension XCUIApplication {
+    var setupHeading: XCUIElement {
+        staticTexts["Set Timer"]
+    }
+
     var portrait: XCUIElement {
         let shortcut = buttons["Change character"]
         return shortcut.exists ? shortcut : images["Puppy"]

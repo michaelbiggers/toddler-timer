@@ -6,9 +6,9 @@ struct TimerScreen: View {
     @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("showHours") private var showHours = false
     @AppStorage("configuredDuration") private var configuredDuration = 120
-    @AppStorage("selectedCelebration") private var celebration = Celebration.bow
+    @AppStorage("selectedCelebration") private var selectedFinale = Celebration.bow
     @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
-    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessionArtwork: (image: Artwork, background: Artwork)?
@@ -17,7 +17,7 @@ struct TimerScreen: View {
     @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
-    @State private var celebrationStartedAt: TimeInterval?
+    @State private var finaleStartedAt: TimeInterval?
 
     private static let clockOrigin = ContinuousClock.now
     private let now: @MainActor () -> TimeInterval
@@ -36,25 +36,26 @@ struct TimerScreen: View {
         let sample = session.sample(at: sampledAt)
         let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
         let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
+        let portrait = TimerPortrait(image: image, sample: sample)
         TimerLayout(countingDown: sample.phase.allowsSkipping) {
             if sample.phase == .ready {
                 Button {
                     customization = .image
                 } label: {
-                    TimerPortrait(image: image, sample: sample)
+                    portrait
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Change character")
                 .accessibilityValue(Text(image.name))
             } else {
-                TimerPortrait(image: image, sample: sample)
+                portrait
             }
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, showHours: showHours, celebration: celebration, start: start) {
-                        customization = .celebration
+                    ReadyPanel(duration: $configuredDuration, showHours: showHours, finale: selectedFinale, start: start) {
+                        customization = .finale
                     }
                     ArtworkSetupActions(
                         customize: { customization = .image },
@@ -104,7 +105,7 @@ struct TimerScreen: View {
             ArtworkCustomization(category: category, selection: artwork)
         }
         .sheet(isPresented: $showingSettings) {
-            TimerSettings(showHours: $showHours, playFinaleOnStop: $playFinaleOnStop)
+            TimerSettings()
         }
         .onChange(of: showHours, initial: true) {
             if !showHours && configuredDuration >= 3_600 {
@@ -128,7 +129,7 @@ struct TimerScreen: View {
         .onChange(of: session.phase, announceTransition)
         .task(id: scenePhase == .active ? session.phase : .ready) {
             guard scenePhase == .active else { return }
-            while !Task.isCancelled, session.phase == .running || isPlayingCelebration {
+            while !Task.isCancelled, session.phase == .running || isPlayingFinale {
                 refresh(at: readTime())
                 try? await Task.sleep(for: .milliseconds(16))
             }
@@ -161,28 +162,28 @@ struct TimerScreen: View {
 
     @ViewBuilder
     private var finale: some View {
-        if let celebrationElapsed, reduceMotion || celebrationElapsed < CelebrationEffect.duration {
+        if let finaleElapsed, reduceMotion || finaleElapsed < CelebrationEffect.duration {
             CelebrationEffect(
-                celebration: celebration,
-                elapsed: celebrationElapsed,
+                finale: selectedFinale,
+                elapsed: finaleElapsed,
                 reduceMotion: reduceMotion,
-                accessibilityName: Text("\(Text(celebration.name)) finale")
+                accessibilityName: Text("\(Text(selectedFinale.name)) finale")
             )
             .ignoresSafeArea()
         }
     }
 
     private var reduceMotion: Bool {
-        reduceCelebrationMotion || accessibilityReduceMotion
+        reduceFinaleMotion || accessibilityReduceMotion
     }
 
-    private var celebrationElapsed: TimeInterval? {
-        celebrationStartedAt.map { sampledAt - $0 }
+    private var finaleElapsed: TimeInterval? {
+        finaleStartedAt.map { sampledAt - $0 }
     }
 
-    private var isPlayingCelebration: Bool {
-        guard let celebrationElapsed else { return false }
-        return celebrationElapsed < CelebrationEffect.duration
+    private var isPlayingFinale: Bool {
+        guard let finaleElapsed else { return false }
+        return finaleElapsed < CelebrationEffect.duration
     }
 
     private static func monotonicTime() -> TimeInterval {
@@ -200,9 +201,9 @@ struct TimerScreen: View {
     private func refresh(at instant: TimeInterval) {
         session.reconcile(at: instant)
         if session.phase == .finished {
-            celebrationStartedAt = celebrationStartedAt ?? instant
+            finaleStartedAt = finaleStartedAt ?? instant
         } else {
-            celebrationStartedAt = nil
+            finaleStartedAt = nil
         }
         sampledAt = instant
     }
@@ -283,7 +284,7 @@ struct TimerScreen: View {
 struct ReadyPanel: View {
     @Binding var duration: Int
     let showHours: Bool
-    let celebration: Celebration
+    let finale: Celebration
     let start: () -> Void
     let customizeFinale: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -312,14 +313,14 @@ struct ReadyPanel: View {
             .disabled(duration == 0)
 
             Button(action: customizeFinale) {
-                Text(celebration.rawValue)
+                Text(finale.rawValue)
                     .font(.title2)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Change finale")
-            .accessibilityValue(Text(celebration.name))
+            .accessibilityValue(Text(finale.name))
         }
     }
 

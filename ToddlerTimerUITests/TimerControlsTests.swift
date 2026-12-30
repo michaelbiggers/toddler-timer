@@ -108,7 +108,7 @@ final class TimerControlsTests: XCTestCase {
         let app = makeApp()
         app.configureTestClock(steps: ["50.5", "60", "4.5", "144.5", "0.5", "1", "145"])
         app.launch()
-        let ready = app.staticTexts["Set Timer"]
+        let ready = app.setupHeading
         let running = app.buttons["Pause"]
         let paused = app.buttons["Resume"]
         let finished = app.staticTexts["Time’s up!"]
@@ -221,7 +221,7 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(remaining.value as? String, "1 minute, 58 seconds")
 
         app.buttons["Stop"].tap()
-        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+        XCTAssertTrue(app.setupHeading.exists)
         XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
         XCTAssertFalse(app.images["Bow finale"].exists)
         XCTAssertFalse(skipBack.exists)
@@ -277,7 +277,7 @@ final class TimerControlsTests: XCTestCase {
         skipBack.tap()
         XCTAssertEqual(remaining.value as? String, "1 minute, 59 seconds")
         stop.tap()
-        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+        XCTAssertTrue(app.setupHeading.exists)
         XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
         XCTAssertFalse(app.images["Bow finale"].exists)
         XCTAssertFalse(skipBack.exists)
@@ -300,7 +300,7 @@ final class TimerControlsTests: XCTestCase {
         let skipAhead = app.buttons["Skip ahead 10 seconds"]
         let finished = app.staticTexts["Time’s up!"]
         let remaining = app.staticTexts["Remaining time"]
-        let celebration = app.images["Bow finale"]
+        let finale = app.images["Bow finale"]
 
         app.buttons["Start"].tap()
         app.advanceTestClock("113")
@@ -311,17 +311,17 @@ final class TimerControlsTests: XCTestCase {
         skipAhead.tap()
         XCTAssertTrue(finished.exists)
         XCTAssertEqual(remaining.value as? String, "0 seconds")
-        XCTAssertTrue(celebration.exists)
+        XCTAssertTrue(finale.exists)
         XCTAssertFalse(skipBack.exists)
         XCTAssertFalse(skipAhead.exists)
 
         app.advanceTestClock("4")
         XCTAssertTrue(finished.exists)
-        XCTAssertFalse(celebration.exists)
+        XCTAssertFalse(finale.exists)
         app.buttons["Again"].tap()
         XCTAssertTrue(app.buttons["Pause"].exists)
         XCTAssertEqual(remaining.value as? String, "2 minutes")
-        XCTAssertFalse(celebration.exists)
+        XCTAssertFalse(finale.exists)
     }
 
     @MainActor

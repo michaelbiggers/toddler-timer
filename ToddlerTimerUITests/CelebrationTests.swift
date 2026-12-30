@@ -33,15 +33,15 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(effect.exists)
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
-        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+        XCTAssertTrue(app.setupHeading.exists)
     }
 
     @MainActor
-    func testFreeCelebrationsCanBePreviewedAndTheSelectionSurvivesShuffleAndRelaunch() {
+    func testFreeFinalesCanBePreviewedAndTheSelectionSurvivesShuffleAndRelaunch() {
         let app = makeApp()
         app.launch()
         app.buttons["1 min"].tap()
-        openCelebrations(in: app)
+        openFinale(in: app)
 
         let bow = app.buttons["Bow"]
         let star = app.buttons["Star"]
@@ -65,17 +65,17 @@ final class CelebrationTests: XCTestCase {
 
         XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "1")
         XCTAssertTrue(app.buttons["Change finale"].value as? String == "Heart")
-        openCelebrations(in: app)
+        openFinale(in: app)
         XCTAssertTrue(heart.isSelected)
         XCTAssertFalse(star.isSelected)
     }
 
     @MainActor
-    func testCelebrationNearEndOfGridCanBePreviewedAndUsedAfterRelaunch() {
+    func testFinaleNearEndOfGridCanBePreviewedAndUsedAfterRelaunch() {
         let app = makeApp()
         app.configureTestClock(steps: ["10"])
         app.launch()
-        openCelebrations(in: app)
+        openFinale(in: app)
         XCTAssertTrue(app.buttons["Balloon"].isHittable)
 
         let grid = app.scrollViews.firstMatch
@@ -140,26 +140,30 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(effect.exists)
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
-        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+        XCTAssertTrue(app.setupHeading.exists)
     }
 
     @MainActor
-    func testReducedMotionSurvivesShuffleAndRelaunchAndKeepsAStillCelebration() {
-        verifyStillFinale(behind: false)
+    func testReducedMotionSurvivesShuffleAndRelaunchAndKeepsAStillFinale() {
+        verifyStillFinale(placement: .inFront)
     }
 
     @MainActor
     func testReducedMotionKeepsAStillFinaleBehindTheTimer() {
-        verifyStillFinale(behind: true)
+        verifyStillFinale(placement: .behind)
+    }
+
+    private enum Placement {
+        case inFront, behind
     }
 
     @MainActor
-    private func verifyStillFinale(behind: Bool) {
+    private func verifyStillFinale(placement: Placement) {
         let app = makeApp()
         app.configureTestClock(steps: ["10", "5"])
         app.launch()
         app.buttons["Settings"].tap()
-        if behind {
+        if placement == .behind {
             app.buttons["Finale Placement, In Front"].tap()
             app.buttons["Behind"].tap()
         }
@@ -190,14 +194,14 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Time’s up!"].exists)
         XCTAssertTrue(app.buttons["Again"].isHittable)
         XCTAssertTrue(app.buttons["Done"].isHittable)
-        attachScreen(named: behind ? "Still hearts behind" : "Still hearts in front")
+        attachScreen(named: placement == .behind ? "Still hearts behind" : "Still hearts in front")
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
     }
 
     @MainActor
     private func chooseHeart(in app: XCUIApplication) {
-        openCelebrations(in: app)
+        openFinale(in: app)
         app.buttons["Heart"].tap()
         app.buttons["Close"].tap()
     }
@@ -218,7 +222,7 @@ final class CelebrationTests: XCTestCase {
     }
 
     @MainActor
-    private func openCelebrations(in app: XCUIApplication) {
+    private func openFinale(in app: XCUIApplication) {
         app.buttons["Customize"].tap()
         app.buttons["Finale"].tap()
     }

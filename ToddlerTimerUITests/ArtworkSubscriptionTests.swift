@@ -153,7 +153,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
             XCTAssertTrue(app.images["Heart finale"].exists)
 
             app.buttons[finishAction].tap()
-            XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+            XCTAssertTrue(app.setupHeading.exists)
             XCTAssertTrue(app.showsCharacter("Puppy"))
             XCTAssertTrue(app.images["Orchard"].exists)
             XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "10")

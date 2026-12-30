@@ -3,7 +3,7 @@ import SwiftUI
 struct CelebrationEffect: View {
     static let duration: TimeInterval = 4
 
-    let celebration: Celebration
+    let finale: Celebration
     let elapsed: TimeInterval
     let reduceMotion: Bool
     let accessibilityName: Text
@@ -11,7 +11,7 @@ struct CelebrationEffect: View {
     var body: some View {
         Canvas { context, size in
             let fontSize = min(39, size.width / 9, size.height / 5)
-            let symbol = context.resolve(Text(celebration.rawValue).font(.system(size: fontSize)))
+            let symbol = context.resolve(Text(finale.rawValue).font(.system(size: fontSize)))
             let drawableWidth = max(0, size.width - fontSize)
 
             if reduceMotion {

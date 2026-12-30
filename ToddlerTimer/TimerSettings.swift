@@ -6,10 +6,10 @@ enum FinalePlacement: String {
 }
 
 struct TimerSettings: View {
-    @Binding var showHours: Bool
-    @Binding var playFinaleOnStop: Bool
+    @AppStorage("showHours") private var showHours = false
+    @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
-    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
     @Environment(ArtworkSubscription.self) private var subscription
     @State private var subscriptionStatus: String?
     @State private var isWorking = false
@@ -19,24 +19,14 @@ struct TimerSettings: View {
         NavigationStack {
             Form {
                 Section("Timer Behavior") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle("Show Hours", isOn: $showHours)
-                        Text("Set timers for 1 hour or more.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle("Play Finale on Stop", isOn: $playFinaleOnStop)
-                        Text("Show the finale when you stop early.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    behaviorToggle("Show Hours", isOn: $showHours, help: "Set timers for 1 hour or more.")
+                    behaviorToggle("Play Finale on Stop", isOn: $playFinaleOnStop, help: "Show the finale when you stop early.")
                     Picker("Finale Placement", selection: $finalePlacement) {
                         Text("In Front").tag(FinalePlacement.inFront)
                         Text("Behind").tag(FinalePlacement.behind)
                     }
                     .pickerStyle(.menu)
-                    Toggle("Reduce Finale Motion", isOn: $reduceCelebrationMotion)
+                    Toggle("Reduce Finale Motion", isOn: $reduceFinaleMotion)
                 }
                 Section("Subscription") {
                     Button("Restore purchases") {
@@ -83,6 +73,15 @@ struct TimerSettings: View {
                         .font(.fredokaRegular)
                 }
             }
+        }
+    }
+
+    private func behaviorToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>, help: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(title, isOn: isOn)
+            Text(help)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 

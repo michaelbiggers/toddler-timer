@@ -12,7 +12,7 @@ final class TimerLifecycleTests: XCTestCase {
             app.buttons["Start"].tap()
             if paused { app.buttons["Pause"].tap() }
             app.buttons["Stop"].tap()
-            XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+            XCTAssertTrue(app.setupHeading.exists)
             XCTAssertFalse(app.images["Bow finale"].exists)
         }
         app.buttons["Settings"].tap()
@@ -37,7 +37,7 @@ final class TimerLifecycleTests: XCTestCase {
         app.buttons["Stop"].tap()
         XCTAssertTrue(app.staticTexts["Time’s up!"].exists)
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+        XCTAssertTrue(app.setupHeading.exists)
         XCTAssertFalse(app.images["Bow finale"].exists)
 
         app.buttons["Start"].tap()
@@ -106,7 +106,7 @@ final class TimerLifecycleTests: XCTestCase {
             XCTAssertTrue(app.buttons[phase].exists)
             app.terminate()
             app.launch()
-            XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+            XCTAssertTrue(app.setupHeading.exists)
             XCTAssertTrue(app.showsCharacter("Fox"))
             XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "2")
         }

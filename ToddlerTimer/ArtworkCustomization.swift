@@ -10,7 +10,7 @@ struct ArtworkCustomization: View {
     enum Category: String, CaseIterable, Identifiable {
         case image = "Character"
         case background = "Background"
-        case celebration = "Finale"
+        case finale = "Finale"
 
         var id: Self { self }
     }
@@ -31,7 +31,7 @@ struct ArtworkCustomization: View {
                     switch category {
                     case .image: artworkChoices(for: .image)
                     case .background: artworkChoices(for: .background)
-                    case .celebration: CelebrationPicker(columns: columns)
+                    case .finale: CelebrationPicker(columns: columns)
                     }
                 }
                 .id(category)
