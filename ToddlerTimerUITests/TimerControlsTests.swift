@@ -223,7 +223,7 @@ final class TimerControlsTests: XCTestCase {
         app.buttons["Stop"].tap()
         XCTAssertTrue(app.staticTexts["Set Timer"].exists)
         XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
-        XCTAssertFalse(app.images["Bow celebration"].exists)
+        XCTAssertFalse(app.images["Bow finale"].exists)
         XCTAssertFalse(skipBack.exists)
         XCTAssertFalse(skipAhead.exists)
         app.buttons["Start"].tap()
@@ -279,7 +279,7 @@ final class TimerControlsTests: XCTestCase {
         stop.tap()
         XCTAssertTrue(app.staticTexts["Set Timer"].exists)
         XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
-        XCTAssertFalse(app.images["Bow celebration"].exists)
+        XCTAssertFalse(app.images["Bow finale"].exists)
         XCTAssertFalse(skipBack.exists)
         XCTAssertFalse(skipAhead.exists)
         app.buttons["Start"].tap()
@@ -300,7 +300,7 @@ final class TimerControlsTests: XCTestCase {
         let skipAhead = app.buttons["Skip ahead 10 seconds"]
         let finished = app.staticTexts["Time’s up!"]
         let remaining = app.staticTexts["Remaining time"]
-        let celebration = app.images["Bow celebration"]
+        let celebration = app.images["Bow finale"]
 
         app.buttons["Start"].tap()
         app.advanceTestClock("113")
@@ -327,6 +327,7 @@ final class TimerControlsTests: XCTestCase {
     @MainActor
     func testLongDurationAtLargeTextPlacesSkipsBelowClock() {
         let app = makeApp()
+        app.launchArguments += ["-showHours", "YES"]
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         app.configureTestClock(steps: ["1"])
         app.launch()
