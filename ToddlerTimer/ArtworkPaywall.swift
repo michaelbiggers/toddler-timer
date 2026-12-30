@@ -19,6 +19,7 @@ struct ArtworkPaywall: View {
                     .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
             } else {
                 fallbackContent
+                    .font(.fredokaRegular)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button { dismiss() } label: {
@@ -65,13 +66,21 @@ struct ArtworkPaywall: View {
     @ViewBuilder
     private var offeringStatus: some View {
         if loading {
-            ProgressView("Loading subscription")
+            ProgressView {
+                Text("Loading subscription").font(.fredokaRegular)
+            }
         } else {
-            ContentUnavailableView(
-                "Subscription unavailable",
-                systemImage: "lock",
-                description: Text("Try again later. The free artwork and timer are still available.")
-            )
+            ContentUnavailableView {
+                Label {
+                    Text("Subscription unavailable")
+                        .font(.fredokaRegular(size: 22, relativeTo: .title2))
+                } icon: {
+                    Image(systemName: "lock")
+                }
+            } description: {
+                Text("Try again later. The free artwork and timer are still available.")
+                    .font(.fredokaRegular(size: 15, relativeTo: .subheadline))
+            }
         }
     }
 

@@ -100,6 +100,19 @@ Mark subscriber-only choices with a lock and an accessible label. Tapping one op
 
 If a subscription ends during a timer, finish the session with its original artwork. Before the next run, replace any newly unavailable bundled selection with a starter choice and show the change in setup. If the caregiver taps Again after losing access to a bundled choice used in the session, return to setup so they can see the replacement before starting. Settings provides subscription management, purchase restoration, and a reduced-celebration-motion preference.
 
+## Typography
+
+Use [Fredoka](https://fonts.google.com/specimen/Fredoka) throughout the app. Keep native controls and Dynamic Type. Apply Fredoka directly to the numbers in the duration wheels. Where a native control would need a custom replacement or extensive workarounds to change its font, keep the system font.
+
+| Text | Fredoka weight |
+| --- | ---: |
+| Timer headings, digital clock, and countdown cues over the portrait | 650 |
+| Primary buttons and duration wheel numbers | 600 |
+| Presets and secondary controls | 500 |
+| Settings and other administrative text | 400 |
+
+Fredoka’s digits vary in width. Center each clock digit in an equal-width space so the other digits and the colon stay still as the seconds change. Keep the clock centered when the number of digits changes and expose the remaining time as a single VoiceOver value.
+
 ## Timing and accessibility
 
 Store a deadline when a session starts or resumes. Derive the digits and overlay from the same remaining time. The uncovered fraction equals the configured duration minus the remaining time, divided by the configured duration and clamped between zero and one. On pause, save the remaining duration. After a skip, update the deadline while running or the saved remaining duration while paused. When the app returns from the background in the same process, reconcile with the deadline before drawing. A timer that elapsed in the background opens in Finished. A paused timer stays paused. Quitting the app or system termination ends the session. Every fresh launch opens in Ready with the saved configured duration and selections. Keep the screen awake while the timer runs in the foreground.
@@ -123,3 +136,4 @@ Keep the timer readable at arm’s length. Use large labeled controls, generous 
 13. With free access and generation unavailable, verify the empty portrait section shows only **Add**. Pass the caregiver check and save a portrait from Photos. Verify the preview uses the timer crop, the saved photo appears beside **Upgrade**, and the selection stays the same until you tap it. Edit the selected item. Cancel once and verify it still shows the original, then save a replacement and verify the timer shows it.
 14. With subscriber access, verify each custom section shows eight positions and **Add** occupies the first open one. Save eight portraits in sequence and verify **Add** moves forward after each save and disappears at capacity. Select the fifth portrait and delete the third. Verify the first seven positions are filled in order, the selected portrait moves to the fourth position, and **Add** returns in the eighth.
 15. End a subscription with several custom portraits and zero custom backgrounds. Verify the portrait section shows only **Upgrade** above the saved artwork row, the portraits stay selectable and deletable, and replacement is unavailable there. Verify the background section shows **Add** alone and accepts a save. Delete down to one portrait and verify it appears beside **Upgrade** and can be replaced. Delete the last portrait and verify only **Add** remains.
+16. Check Fredoka on the native duration wheels and the lighter text in Settings. Watch the clock count from 2:11 to 2:08. Verify the minutes digit and colon stay in place and VoiceOver reads one duration. At a large text size, check that 23:59:59 fits on one line and the controls remain readable.

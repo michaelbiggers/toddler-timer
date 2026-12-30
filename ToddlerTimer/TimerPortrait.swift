@@ -22,8 +22,7 @@ struct TimerPortrait: View {
                 .overlay {
                     if let cueOpacity {
                         Text(sample.displayedSeconds, format: .number)
-                            .font(.system(size: geometry.size.width * 0.48, weight: .black, design: .rounded))
-                            .monospacedDigit()
+                            .font(.fredokaDisplay(size: geometry.size.width * 0.48))
                             .foregroundStyle(.white)
                             .shadow(color: .black.opacity(0.9), radius: 3, y: 2)
                             .shadow(color: .black.opacity(0.85), radius: 5)
