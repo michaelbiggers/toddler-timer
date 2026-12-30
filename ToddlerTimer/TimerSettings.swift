@@ -1,7 +1,13 @@
 import SwiftUI
 
+enum FinalePlacement: String {
+    case inFront
+    case behind
+}
+
 struct TimerSettings: View {
     @Binding var showHours: Bool
+    @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
     @Environment(ArtworkSubscription.self) private var subscription
     @State private var subscriptionStatus: String?
@@ -18,6 +24,11 @@ struct TimerSettings: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    Picker("Finale Placement", selection: $finalePlacement) {
+                        Text("In Front").tag(FinalePlacement.inFront)
+                        Text("Behind").tag(FinalePlacement.behind)
+                    }
+                    .pickerStyle(.menu)
                     Toggle("Reduce Finale Motion", isOn: $reduceCelebrationMotion)
                 }
                 Section("Subscription") {

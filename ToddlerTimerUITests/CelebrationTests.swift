@@ -6,6 +6,37 @@ final class CelebrationTests: XCTestCase {
     }
 
     @MainActor
+    func testBehindPlacementSurvivesRelaunchAndKeepsFinishControlsUsable() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["10", "1.2"])
+        app.launch()
+        app.buttons["Settings"].tap()
+        app.buttons["Finale Placement, In Front"].tap()
+        app.buttons["Behind"].tap()
+        app.buttons["Close"].tap()
+        app.terminate()
+        app.launch()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Finale Placement, Behind"].exists)
+        app.buttons["Close"].tap()
+
+        app.buttons["10 sec"].tap()
+        app.buttons["Start"].tap()
+        app.advanceTestClock("10")
+        app.advanceTestClock("1.2")
+        let effect = app.images["Bow celebration"]
+        XCTAssertTrue(effect.exists)
+        attachScreen(named: "Falling bows behind the timer")
+        app.buttons["Again"].tap()
+        XCTAssertFalse(effect.exists)
+        app.advanceTestClock("10")
+        XCTAssertTrue(effect.exists)
+        app.buttons["Done"].tap()
+        XCTAssertFalse(effect.exists)
+        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
+    }
+
+    @MainActor
     func testFreeCelebrationsCanBePreviewedAndTheSelectionSurvivesShuffleAndRelaunch() {
         let app = makeApp()
         app.launch()

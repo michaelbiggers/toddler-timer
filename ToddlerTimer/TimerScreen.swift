@@ -6,6 +6,7 @@ struct TimerScreen: View {
     @AppStorage("showHours") private var showHours = false
     @AppStorage("configuredDuration") private var configuredDuration = 120
     @AppStorage("selectedCelebration") private var celebration = Celebration.bow
+    @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -56,16 +57,11 @@ struct TimerScreen: View {
                 )
             }
         }
+        .overlay {
+            if showsFinaleInFront { finale }
+        }
         .background {
-            if let celebrationElapsed, reduceMotion || celebrationElapsed < CelebrationEffect.duration {
-                CelebrationEffect(
-                    celebration: celebration,
-                    elapsed: celebrationElapsed,
-                    reduceMotion: reduceMotion,
-                    accessibilityName: Text("\(Text(celebration.name)) celebration")
-                )
-                .ignoresSafeArea()
-            }
+            if !showsFinaleInFront { finale }
         }
         .background {
             TimerBackdrop(asset: background.asset, label: background.name)
@@ -142,6 +138,23 @@ struct TimerScreen: View {
             }
         }
         #endif
+    }
+
+    private var showsFinaleInFront: Bool {
+        finalePlacement == .inFront && !reduceMotion
+    }
+
+    @ViewBuilder
+    private var finale: some View {
+        if let celebrationElapsed, reduceMotion || celebrationElapsed < CelebrationEffect.duration {
+            CelebrationEffect(
+                celebration: celebration,
+                elapsed: celebrationElapsed,
+                reduceMotion: reduceMotion,
+                accessibilityName: Text("\(Text(celebration.name)) celebration")
+            )
+            .ignoresSafeArea()
+        }
     }
 
     private var reduceMotion: Bool {
