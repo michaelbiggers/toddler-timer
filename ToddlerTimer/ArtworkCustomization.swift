@@ -4,13 +4,13 @@ struct ArtworkCustomization: View {
     @Environment(ArtworkSubscription.self) private var subscription
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var category = Category.image
+    @State var category: Category
     @State private var requestedArtwork: Artwork?
 
-    private enum Category: String, CaseIterable, Identifiable {
-        case image = "Image"
+    enum Category: String, CaseIterable, Identifiable {
+        case image = "Character"
         case background = "Background"
-        case celebration = "Celebration"
+        case celebration = "Finale"
 
         var id: Self { self }
     }
