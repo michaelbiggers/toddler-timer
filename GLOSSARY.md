@@ -4,9 +4,15 @@ A caregiver sets a visual countdown that a child can follow through a picture re
 
 ## Language
 
-**Celebration**:
+**Character**:
+The subject of the timer’s circular picture reveal. A character can be a person, animal, object, or other chosen picture.
+
+**Portrait**:
+The circular view of the selected **character** that the countdown gradually reveals.
+
+**Finale**:
 The visual effect that marks the end of a countdown using the caregiver’s chosen emoji.
-_Avoid_: Reaction
+_Avoid_: Celebration, reaction
 
 **Skip interval**:
 The requested change in remaining countdown time for a single skip, in either direction.
@@ -15,7 +21,7 @@ The requested change in remaining countdown time for a single skip, in either di
 A photo or generated image a caregiver approves and saves for use in a timer.
 
 **Custom portrait**:
-A piece of **custom artwork** used as the subject of the circular picture reveal.
+A piece of **custom artwork** used as a **character**.
 
 **Custom background**:
 A piece of **custom artwork** used as the scene behind the timer.
