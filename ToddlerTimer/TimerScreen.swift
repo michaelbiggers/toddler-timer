@@ -3,6 +3,7 @@ import UIKit
 
 struct TimerScreen: View {
     @Environment(ArtworkSubscription.self) private var subscription
+    @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("showHours") private var showHours = false
     @AppStorage("configuredDuration") private var configuredDuration = 120
     @AppStorage("selectedCelebration") private var celebration = Celebration.bow
@@ -103,7 +104,7 @@ struct TimerScreen: View {
             ArtworkCustomization(category: category, selection: artwork)
         }
         .sheet(isPresented: $showingSettings) {
-            TimerSettings(showHours: $showHours)
+            TimerSettings(showHours: $showHours, playFinaleOnStop: $playFinaleOnStop)
         }
         .onChange(of: showHours, initial: true) {
             if !showHours && configuredDuration >= 3_600 {
@@ -244,9 +245,11 @@ struct TimerScreen: View {
     }
 
     private func stop() {
-        session.stop()
-        sessionArtwork = nil
-        artwork.replaceUnavailable(access: subscription.access)
+        session.stop(playFinale: playFinaleOnStop)
+        if session.phase == .ready {
+            sessionArtwork = nil
+            artwork.replaceUnavailable(access: subscription.access)
+        }
         refresh(at: readTime())
     }
 

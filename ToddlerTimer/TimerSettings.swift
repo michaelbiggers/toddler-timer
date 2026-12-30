@@ -7,6 +7,7 @@ enum FinalePlacement: String {
 
 struct TimerSettings: View {
     @Binding var showHours: Bool
+    @Binding var playFinaleOnStop: Bool
     @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
     @Environment(ArtworkSubscription.self) private var subscription
@@ -21,6 +22,12 @@ struct TimerSettings: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Toggle("Show Hours", isOn: $showHours)
                         Text("Set timers for 1 hour or more.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("Play Finale on Stop", isOn: $playFinaleOnStop)
+                        Text("Show the finale when you stop early.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
