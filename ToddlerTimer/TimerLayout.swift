@@ -22,12 +22,14 @@ struct TimerBackdrop: View {
 }
 
 struct TimerLayout<Portrait: View, Panel: View>: View {
+    private let countingDown: Bool
     private let portrait: Portrait
     private let panel: Panel
 
     @State private var panelHeight: CGFloat = 0
 
-    init(@ViewBuilder portrait: () -> Portrait, @ViewBuilder panel: () -> Panel) {
+    init(countingDown: Bool, @ViewBuilder portrait: () -> Portrait, @ViewBuilder panel: () -> Panel) {
+        self.countingDown = countingDown
         self.portrait = portrait()
         self.panel = panel()
     }
@@ -40,7 +42,9 @@ struct TimerLayout<Portrait: View, Panel: View>: View {
             let bottomSpace: CGFloat = 24
             let panelWidth = min(420, max(0, size.width - 32))
             let heightForPortrait = size.height - topSpace - bottomSpace - panelHeight + overlap
-            let portraitSize = min(360, panelWidth * 0.79, size.height * 0.43, max(88, heightForPortrait))
+            let widthLimit = panelWidth * (countingDown ? 0.85 : 0.79)
+            let heightLimit = size.height * (countingDown ? 0.46 : 0.43)
+            let portraitSize = min(360, widthLimit, heightLimit, max(88, heightForPortrait))
 
             ScrollView {
                 VStack(spacing: -overlap) {

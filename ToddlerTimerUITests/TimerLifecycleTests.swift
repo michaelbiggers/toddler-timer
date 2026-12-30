@@ -47,16 +47,16 @@ final class TimerLifecycleTests: XCTestCase {
         app.buttons["Fox"].tap()
         app.buttons["Close"].tap()
 
-        for phase in ["Running", "Paused", "Time’s up!"] {
+        for phase in ["Pause", "Resume", "Again"] {
             app.buttons["Start"].tap()
-            if phase != "Running" {
-                app.advanceTestClock(phase == "Paused" ? "75" : "120")
+            if phase != "Pause" {
+                app.advanceTestClock(phase == "Resume" ? "75" : "120")
             }
-            if phase == "Paused" {
+            if phase == "Resume" {
                 app.buttons["Pause"].tap()
                 XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "45 seconds")
             }
-            XCTAssertTrue(app.staticTexts[phase].exists)
+            XCTAssertTrue(app.buttons[phase].exists)
             app.terminate()
             app.launch()
             XCTAssertTrue(app.staticTexts["Ready!"].exists)

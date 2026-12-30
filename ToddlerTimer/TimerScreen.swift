@@ -33,7 +33,7 @@ struct TimerScreen: View {
         let sample = session.sample(at: sampledAt)
         let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
         let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
-        TimerLayout {
+        TimerLayout(countingDown: sample.phase.allowsSkipping) {
             TimerPortrait(image: image, sample: sample)
         } panel: {
             if sample.phase == .ready {

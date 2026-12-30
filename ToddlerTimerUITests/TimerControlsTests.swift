@@ -43,26 +43,40 @@ final class TimerControlsTests: XCTestCase {
         app.configureTestClock(steps: ["50.5", "60", "4.5", "144.5", "0.5", "1", "145"])
         app.launch()
         let ready = app.staticTexts["Ready!"]
-        let running = app.staticTexts["Running"]
-        let paused = app.staticTexts["Paused"]
+        let running = app.buttons["Pause"]
+        let paused = app.buttons["Resume"]
         let finished = app.staticTexts["Time’s up!"]
         let remaining = app.staticTexts["Remaining time"]
         app.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "25")
 
         app.buttons["Start"].tap()
+        XCTAssertFalse(app.staticTexts["Running"].exists)
         XCTAssertTrue(running.exists)
+        XCTAssertGreaterThanOrEqual(running.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(running.frame.height, 44)
         XCTAssertEqual(remaining.value as? String, "2 minutes, 25 seconds")
         XCTAssertEqual(remaining.descendants(matching: .staticText).count, 0)
         XCTAssertFalse(app.buttons["2 min"].exists)
 
         app.advanceTestClock("50.5")
         XCTAssertEqual(remaining.value as? String, "1 minute, 35 seconds")
-        app.buttons["Pause"].tap()
+        let clockFrame = remaining.frame
+        let portraitFrame = app.images["Puppy"].frame
+        running.tap()
+        XCTAssertFalse(app.staticTexts["Paused"].exists)
         XCTAssertTrue(paused.exists)
+        for button in [paused, app.buttons["Stop"]] {
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
+        assertSkipsFlankClock(app)
+        XCTAssertEqual(remaining.frame, clockFrame)
+        XCTAssertEqual(app.images["Puppy"].frame, portraitFrame)
         app.advanceTestClock("60")
         XCTAssertEqual(remaining.value as? String, "1 minute, 35 seconds")
 
         app.buttons["Resume"].tap()
+        XCTAssertFalse(app.staticTexts["Running"].exists)
         XCTAssertTrue(running.exists)
         XCTAssertEqual(remaining.value as? String, "1 minute, 35 seconds")
         app.advanceTestClock("4.5")
@@ -83,11 +97,16 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(remaining.value as? String, "1 second")
         app.advanceTestClock("0.5")
         XCTAssertTrue(finished.exists)
+        for button in [app.buttons["Again"], app.buttons["Done"]] {
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
         XCTAssertEqual(remaining.value as? String, "0 seconds")
         app.advanceTestClock("1")
         XCTAssertTrue(finished.exists)
 
         app.buttons["Again"].tap()
+        XCTAssertFalse(app.staticTexts["Running"].exists)
         XCTAssertTrue(running.exists)
         XCTAssertEqual(remaining.value as? String, "2 minutes, 25 seconds")
         app.advanceTestClock("145")
@@ -115,11 +134,11 @@ final class TimerControlsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         }
         XCTAssertLessThan(skipBack.frame.midX, skipAhead.frame.midX)
-        XCTAssertGreaterThan(skipAhead.frame.minY, app.buttons["Stop"].frame.maxY)
-        XCTAssertGreaterThan(skipBack.frame.minY, app.buttons["Pause"].frame.maxY)
+        assertSkipsFlankClock(app)
 
         app.advanceTestClock("5")
         XCTAssertTrue(skipBack.isEnabled)
+        assertSkipsFlankClock(app)
         skipBack.tap()
         XCTAssertEqual(remaining.value as? String, "2 minutes")
         XCTAssertFalse(skipBack.isEnabled)
@@ -129,7 +148,7 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertTrue(skipBack.isEnabled)
         skipAhead.tap()
         XCTAssertEqual(remaining.value as? String, "1 minute, 49 seconds")
-        XCTAssertTrue(app.staticTexts["Running"].exists)
+        XCTAssertTrue(app.buttons["Pause"].exists)
         app.advanceTestClock("1")
         XCTAssertEqual(remaining.value as? String, "1 minute, 48 seconds")
         skipBack.tap()
@@ -169,8 +188,7 @@ final class TimerControlsTests: XCTestCase {
             XCTAssertTrue(button.isHittable)
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)
-            XCTAssertGreaterThan(button.frame.minY, resume.frame.maxY)
-            XCTAssertGreaterThan(button.frame.minY, stop.frame.maxY)
+            XCTAssertLessThan(button.frame.maxY, resume.frame.minY)
         }
         XCTAssertLessThan(skipBack.frame.midX, skipAhead.frame.midX)
 
@@ -182,11 +200,11 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertTrue(skipBack.isEnabled)
 
         app.advanceTestClock("20")
-        XCTAssertTrue(app.staticTexts["Paused"].exists)
+        XCTAssertTrue(app.buttons["Resume"].exists)
         XCTAssertEqual(remaining.value as? String, "1 minute, 50 seconds")
         resume.tap()
         app.advanceTestClock("1")
-        XCTAssertTrue(app.staticTexts["Running"].exists)
+        XCTAssertTrue(app.buttons["Pause"].exists)
         XCTAssertEqual(remaining.value as? String, "1 minute, 49 seconds")
 
         app.buttons["Pause"].tap()
@@ -235,9 +253,45 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertTrue(finished.exists)
         XCTAssertFalse(celebration.exists)
         app.buttons["Again"].tap()
-        XCTAssertTrue(app.staticTexts["Running"].exists)
+        XCTAssertTrue(app.buttons["Pause"].exists)
         XCTAssertEqual(remaining.value as? String, "2 minutes")
         XCTAssertFalse(celebration.exists)
+    }
+
+    @MainActor
+    func testLongDurationAtLargeTextPlacesSkipsBelowClock() {
+        let app = makeApp()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.configureTestClock(steps: ["1"])
+        app.launch()
+        for (index, value) in ["23", "59", "59"].enumerated() {
+            app.pickerWheels.element(boundBy: index).adjust(toPickerWheelValue: value)
+        }
+        app.buttons["Start"].tap()
+        let clock = app.staticTexts["Remaining time"]
+        XCTAssertEqual(clock.value as? String, "23 hours, 59 minutes, 59 seconds")
+        XCTAssertEqual(clock.descendants(matching: .staticText).count, 0)
+        app.buttons["Pause"].tap()
+        for name in ["Skip back 10 seconds", "Skip ahead 10 seconds"] {
+            let button = app.buttons[name]
+            XCTAssertGreaterThanOrEqual(button.frame.minY, clock.frame.maxY)
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
+        XCTAssertTrue(app.buttons["Resume"].isHittable)
+        XCTAssertTrue(app.buttons["Stop"].isHittable)
+    }
+
+    @MainActor
+    private func assertSkipsFlankClock(_ app: XCUIApplication) {
+        let back = app.buttons["Skip back 10 seconds"].frame
+        let ahead = app.buttons["Skip ahead 10 seconds"].frame
+        let clock = app.staticTexts["Remaining time"].frame
+        XCTAssertLessThanOrEqual(back.maxX, clock.minX)
+        XCTAssertGreaterThanOrEqual(ahead.minX, clock.maxX)
+        XCTAssertEqual(back.midY, clock.midY, accuracy: 1)
+        XCTAssertEqual(ahead.midY, clock.midY, accuracy: 1)
+        XCTAssertEqual(clock.midX, app.frame.midX, accuracy: 1)
     }
 
     @MainActor
