@@ -118,9 +118,9 @@ private struct ClockDisplay: View {
     let time: String
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 64
 
-    // At weight 650, Fredoka's widest digit is 0.571 em and the colon is 0.223 em.
-    private let digitWidth: CGFloat = 0.60
-    private let colonWidth: CGFloat = 0.25
+    // Size the slots to Fredoka's visible glyphs at weight 650, excluding side bearings.
+    private let digitWidth: CGFloat = 0.55
+    private let colonWidth: CGFloat = 0.20
 
     var body: some View {
         GeometryReader { geometry in
@@ -129,6 +129,7 @@ private struct ClockDisplay: View {
             HStack(spacing: 0) {
                 ForEach(Array(time.enumerated()), id: \.offset) { _, character in
                     Text(String(character))
+                        .fixedSize(horizontal: true, vertical: false)
                         .frame(width: size * advance(for: character))
                 }
             }
