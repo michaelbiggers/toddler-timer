@@ -12,7 +12,7 @@ struct TimerScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessionArtwork: (image: Artwork, background: Artwork)?
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
-    @State private var showingCustomization = false
+    @State private var customization: ArtworkCustomization.Category?
     @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
@@ -36,13 +36,27 @@ struct TimerScreen: View {
         let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
         let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
         TimerLayout(countingDown: sample.phase.allowsSkipping) {
-            TimerPortrait(image: image, sample: sample)
+            if sample.phase == .ready {
+                Button {
+                    customization = .image
+                } label: {
+                    TimerPortrait(image: image, sample: sample)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Change character")
+                .accessibilityValue(Text(image.name))
+            } else {
+                TimerPortrait(image: image, sample: sample)
+            }
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, showHours: showHours, celebration: celebration, start: start)
+                    ReadyPanel(duration: $configuredDuration, showHours: showHours, celebration: celebration, start: start) {
+                        customization = .celebration
+                    }
                     ArtworkSetupActions(
-                        customize: { showingCustomization = true },
+                        customize: { customization = .image },
                         shuffle: { artwork.shuffle(access: subscription.access) }
                     )
                 }
@@ -85,8 +99,8 @@ struct TimerScreen: View {
             }
         }
         .tint(Color.accentColor)
-        .sheet(isPresented: $showingCustomization) {
-            ArtworkCustomization(selection: artwork)
+        .sheet(item: $customization) { category in
+            ArtworkCustomization(category: category, selection: artwork)
         }
         .sheet(isPresented: $showingSettings) {
             TimerSettings(showHours: $showHours)
@@ -151,7 +165,7 @@ struct TimerScreen: View {
                 celebration: celebration,
                 elapsed: celebrationElapsed,
                 reduceMotion: reduceMotion,
-                accessibilityName: Text("\(Text(celebration.name)) celebration")
+                accessibilityName: Text("\(Text(celebration.name)) finale")
             )
             .ignoresSafeArea()
         }
@@ -268,6 +282,7 @@ struct ReadyPanel: View {
     let showHours: Bool
     let celebration: Celebration
     let start: () -> Void
+    let customizeFinale: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -293,9 +308,15 @@ struct ReadyPanel: View {
             .buttonStyle(.borderedProminent)
             .disabled(duration == 0)
 
-            Text(celebration.rawValue)
-                .font(.title2)
-                .accessibilityLabel(Text("\(Text(celebration.name)) selected celebration"))
+            Button(action: customizeFinale) {
+                Text(celebration.rawValue)
+                    .font(.title2)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Change finale")
+            .accessibilityValue(Text(celebration.name))
         }
     }
 

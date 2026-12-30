@@ -42,6 +42,8 @@ struct DurationPicker: View {
                 }
             }
             .pickerStyle(.wheel)
+            // Native wheel rows stay fixed in height even at accessibility sizes.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .labelsHidden()
             .accessibilityLabel(Text(title))
             .frame(minWidth: 0, maxWidth: dynamicTypeSize.isAccessibilitySize ? 96 : .infinity)

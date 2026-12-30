@@ -24,7 +24,7 @@ final class CelebrationTests: XCTestCase {
         app.buttons["Start"].tap()
         app.advanceTestClock("10")
         app.advanceTestClock("1.2")
-        let effect = app.images["Bow celebration"]
+        let effect = app.images["Bow finale"]
         XCTAssertTrue(effect.exists)
         attachScreen(named: "Falling bows behind the timer")
         app.buttons["Again"].tap()
@@ -55,8 +55,8 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(heart.isSelected)
 
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
-        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.buttons["Change finale"].value as? String == "Heart")
+        XCTAssertTrue(app.showsCharacter("Puppy"))
         XCTAssertTrue(app.images["Orchard"].exists)
         app.buttons["Shuffle"].tap()
         XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "1")
@@ -64,7 +64,7 @@ final class CelebrationTests: XCTestCase {
         app.launch()
 
         XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "1")
-        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
+        XCTAssertTrue(app.buttons["Change finale"].value as? String == "Heart")
         openCelebrations(in: app)
         XCTAssertTrue(heart.isSelected)
         XCTAssertFalse(star.isSelected)
@@ -92,15 +92,15 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(app.windows.firstMatch.frame.contains(preview.frame))
         XCTAssertTrue(app.buttons["Close"].isHittable)
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.staticTexts["Red Envelope selected celebration"].exists)
+        XCTAssertTrue(app.buttons["Change finale"].value as? String == "Red Envelope")
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["Red Envelope selected celebration"].exists)
+        XCTAssertTrue(app.buttons["Change finale"].value as? String == "Red Envelope")
         app.buttons["10 sec"].tap()
         app.buttons["Start"].tap()
         app.advanceTestClock("10")
-        XCTAssertTrue(app.images["Red Envelope celebration"].exists)
+        XCTAssertTrue(app.images["Red Envelope finale"].exists)
     }
 
     @MainActor
@@ -111,7 +111,7 @@ final class CelebrationTests: XCTestCase {
         chooseHeart(in: app)
         app.buttons["10 sec"].tap()
 
-        let effect = app.images["Heart celebration"]
+        let effect = app.images["Heart finale"]
         let finished = app.staticTexts["Time’s up!"]
         app.buttons["Start"].tap()
         app.buttons["Stop"].tap()
@@ -124,7 +124,7 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(effect.exists)
         app.advanceTestClock("1.2")
         XCTAssertTrue(effect.exists)
-        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.showsCharacter("Puppy"))
         XCTAssertTrue(app.buttons["Again"].isHittable)
         XCTAssertTrue(app.buttons["Done"].isHittable)
         attachScreen(named: "Falling hearts")
@@ -169,7 +169,7 @@ final class CelebrationTests: XCTestCase {
         app.buttons["10 sec"].tap()
         app.buttons["Start"].tap()
         app.advanceTestClock("10")
-        let effect = app.images["Heart celebration"]
+        let effect = app.images["Heart finale"]
         XCTAssertTrue(effect.exists)
         app.advanceTestClock("5")
         XCTAssertTrue(effect.exists)
@@ -204,6 +204,6 @@ final class CelebrationTests: XCTestCase {
     @MainActor
     private func openCelebrations(in app: XCUIApplication) {
         app.buttons["Customize"].tap()
-        app.buttons["Celebration"].tap()
+        app.buttons["Finale"].tap()
     }
 }

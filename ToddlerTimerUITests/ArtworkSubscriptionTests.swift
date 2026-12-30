@@ -22,7 +22,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Fox"].isSelected)
         XCTAssertFalse(bear.isSelected)
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.showsCharacter("Fox"))
     }
 
     @MainActor
@@ -31,7 +31,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         app.launch()
 
         app.buttons["Shuffle"].tap()
-        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.showsCharacter("Fox"))
         XCTAssertTrue(app.images["Meadow"].exists)
 
         app.buttons["Customize"].tap()
@@ -43,10 +43,10 @@ final class ArtworkSubscriptionTests: XCTestCase {
         XCTAssertTrue(sunset.isSelected)
         app.buttons["Close"].tap()
         XCTAssertTrue(app.images["Sunset"].exists)
-        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.showsCharacter("Fox"))
 
         app.buttons["Shuffle"].tap()
-        XCTAssertTrue(app.images["Trash Truck"].exists)
+        XCTAssertTrue(app.showsCharacter("Trash Truck"))
         XCTAssertTrue(app.images["Snowy Woods"].exists)
     }
 
@@ -76,7 +76,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         XCTAssertTrue(truck.isSelected)
         XCTAssertTrue(app.buttons["Strawberry"].exists)
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.images["Trash Truck"].exists)
+        XCTAssertTrue(app.showsCharacter("Trash Truck"))
         XCTAssertTrue(app.images["Orchard"].exists)
     }
 
@@ -85,7 +85,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         let app = isolatedApp()
         app.launchArguments += ["-UITestRestorableArtworkSubscription"]
         app.launch()
-        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.showsCharacter("Puppy"))
 
         app.buttons["Customize"].tap()
         let bear = app.buttons["Bear, Locked"]
@@ -109,7 +109,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Orchard"].isSelected)
 
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.images["Bear"].exists)
+        XCTAssertTrue(app.showsCharacter("Bear"))
         XCTAssertTrue(app.images["Orchard"].exists)
     }
 
@@ -128,7 +128,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         app.buttons["Close"].tap()
         app.buttons["10 sec"].tap()
         app.buttons["Customize"].tap()
-        app.buttons["Celebration"].tap()
+        app.buttons["Finale"].tap()
         app.buttons["Heart"].tap()
         app.buttons["Close"].tap()
 
@@ -143,23 +143,23 @@ final class ArtworkSubscriptionTests: XCTestCase {
             app.buttons["Start"].tap()
             app.buttons["Pause"].tap()
             app.buttons["Expire artwork access"].tap()
-            XCTAssertTrue(app.images["Bear"].exists)
+            XCTAssertTrue(app.showsCharacter("Bear"))
             XCTAssertTrue(app.images["Sunset"].exists)
             app.buttons["Resume"].tap()
             app.advanceTestClock("10")
             XCTAssertTrue(app.buttons[finishAction].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.images["Bear"].exists)
+            XCTAssertTrue(app.showsCharacter("Bear"))
             XCTAssertTrue(app.images["Sunset"].exists)
-            XCTAssertTrue(app.images["Heart celebration"].exists)
+            XCTAssertTrue(app.images["Heart finale"].exists)
 
             app.buttons[finishAction].tap()
             XCTAssertTrue(app.staticTexts["Set Timer"].exists)
-            XCTAssertTrue(app.images["Puppy"].exists)
+            XCTAssertTrue(app.showsCharacter("Puppy"))
             XCTAssertTrue(app.images["Orchard"].exists)
             XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "10")
             if finishAction == "Done" {
                 app.buttons["Start"].tap()
-                XCTAssertTrue(app.images["Puppy"].exists)
+                XCTAssertTrue(app.showsCharacter("Puppy"))
                 XCTAssertTrue(app.images["Orchard"].exists)
                 XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "10 seconds")
                 app.buttons["Stop"].tap()
@@ -168,11 +168,11 @@ final class ArtworkSubscriptionTests: XCTestCase {
         app.terminate()
         app.launch()
         restoreInSettings(in: app)
-        XCTAssertTrue(app.images["Puppy"].exists)
+        XCTAssertTrue(app.showsCharacter("Puppy"))
         XCTAssertTrue(app.images["Orchard"].exists)
         app.buttons["Expire artwork access"].tap()
         app.buttons["Shuffle"].tap()
-        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.showsCharacter("Fox"))
         XCTAssertTrue(app.images["Meadow"].exists)
     }
 
