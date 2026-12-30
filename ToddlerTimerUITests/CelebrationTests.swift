@@ -109,7 +109,7 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(effect.exists)
         app.buttons["Done"].tap()
         XCTAssertFalse(effect.exists)
-        XCTAssertTrue(app.staticTexts["Ready!"].exists)
+        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
     }
 
     @MainActor
