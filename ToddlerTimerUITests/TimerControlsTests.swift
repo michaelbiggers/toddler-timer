@@ -108,7 +108,7 @@ final class TimerControlsTests: XCTestCase {
         let app = makeApp()
         app.configureTestClock(steps: ["50.5", "60", "4.5", "144.5", "0.5", "1", "145"])
         app.launch()
-        let ready = app.staticTexts["Ready!"]
+        let ready = app.staticTexts["Set Timer"]
         let running = app.staticTexts["Running"]
         let paused = app.staticTexts["Paused"]
         let finished = app.staticTexts["Time’s up!"]
@@ -202,7 +202,7 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(remaining.value as? String, "1 minute, 58 seconds")
 
         app.buttons["Stop"].tap()
-        XCTAssertTrue(app.staticTexts["Ready!"].exists)
+        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
         XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
         XCTAssertFalse(app.images["Bow celebration"].exists)
         XCTAssertFalse(skipBack.exists)
@@ -259,7 +259,7 @@ final class TimerControlsTests: XCTestCase {
         skipBack.tap()
         XCTAssertEqual(remaining.value as? String, "1 minute, 59 seconds")
         stop.tap()
-        XCTAssertTrue(app.staticTexts["Ready!"].exists)
+        XCTAssertTrue(app.staticTexts["Set Timer"].exists)
         XCTAssertFalse(app.staticTexts["Time’s up!"].exists)
         XCTAssertFalse(app.images["Bow celebration"].exists)
         XCTAssertFalse(skipBack.exists)

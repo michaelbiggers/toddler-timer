@@ -25,7 +25,7 @@ final class ReadyLaunchTests: XCTestCase {
         app.launchArguments = ["-UITestPreferencesSuite", "ReadyLaunch-\(UUID().uuidString)"]
         app.launch()
 
-        let ready = app.staticTexts["Ready!"]
+        let ready = app.staticTexts["Set Timer"]
         let settings = app.buttons["Settings"]
         let customize = app.buttons["Customize"]
         let shuffle = app.buttons["Shuffle"]

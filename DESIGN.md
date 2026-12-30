@@ -132,19 +132,6 @@ Use [Fredoka](https://fonts.google.com/specimen/Fredoka) throughout the app. Kee
 
 Fredoka’s digits vary in width. Center each clock digit in an equal-width space so the other digits and the colon stay still as the seconds change. Keep the clock centered when the number of digits changes and expose the remaining time as a single VoiceOver value.
 
-## Typography
-
-Use [Fredoka](https://fonts.google.com/specimen/Fredoka) throughout the app. Keep native controls and Dynamic Type. Apply Fredoka directly to the numbers in the duration wheels. Where a native control would need a custom replacement or extensive workarounds to change its font, keep the system font.
-
-| Text | Fredoka weight |
-| --- | ---: |
-| Timer headings, digital clock, and countdown cues over the portrait | 650 |
-| Primary buttons and duration wheel numbers | 600 |
-| Presets and secondary controls | 500 |
-| Settings and other administrative text | 400 |
-
-Fredoka’s digits vary in width. Center each clock digit in an equal-width space so the other digits and the colon stay still as the seconds change. Keep the clock centered when the number of digits changes and expose the remaining time as a single VoiceOver value.
-
 ## Timing and accessibility
 
 Store a deadline when a session starts or resumes. Derive the digits and overlay from the same remaining time. The uncovered fraction equals the configured duration minus the remaining time, divided by the configured duration and clamped between zero and one. On pause, save the remaining duration. After a skip, update the deadline while running or the saved remaining duration while paused. When the app returns from the background in the same process, reconcile with the deadline before drawing. A timer that elapsed in the background opens in Finished. A paused timer stays paused. Quitting the app or system termination ends the session. Every fresh launch opens in Ready with the saved configured duration and selections. Keep the screen awake while the timer runs in the foreground.

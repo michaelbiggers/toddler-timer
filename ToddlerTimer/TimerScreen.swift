@@ -259,7 +259,7 @@ struct ReadyPanel: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            TimerHeading(title: "Ready!")
+            TimerHeading(title: "Set Timer")
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
                 preset("10 sec", seconds: 10)
@@ -273,9 +273,9 @@ struct ReadyPanel: View {
 
             Button(action: start) {
                 Text("Start")
-                    .font(.fredokaPrimary())
+                    .font(.fredokaPrimary(size: 22))
                     .foregroundStyle(duration == 0 ? TimerPalette.ink : .white)
-                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .frame(minWidth: 140, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
             .disabled(duration == 0)
