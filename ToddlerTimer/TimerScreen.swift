@@ -3,6 +3,7 @@ import UIKit
 
 struct TimerScreen: View {
     @Environment(ArtworkSubscription.self) private var subscription
+    @AppStorage("showHours") private var showHours = false
     @AppStorage("configuredDuration") private var configuredDuration = 120
     @AppStorage("selectedCelebration") private var celebration = Celebration.bow
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
@@ -50,7 +51,7 @@ struct TimerScreen: View {
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, celebration: celebration, start: start) {
+                    ReadyPanel(duration: $configuredDuration, showHours: showHours, celebration: celebration, start: start) {
                         customization = .celebration
                     }
                     ArtworkSetupActions(
@@ -106,7 +107,12 @@ struct TimerScreen: View {
             ArtworkCustomization(category: category, selection: artwork)
         }
         .sheet(isPresented: $showingSettings) {
-            TimerSettings()
+            TimerSettings(showHours: $showHours)
+        }
+        .onChange(of: showHours, initial: true) {
+            if !showHours && configuredDuration >= 3_600 {
+                configuredDuration %= 3_600
+            }
         }
         .onChange(of: subscription.access, initial: true) {
             if session.phase == .ready {
@@ -260,6 +266,7 @@ struct TimerScreen: View {
 
 struct ReadyPanel: View {
     @Binding var duration: Int
+    let showHours: Bool
     let celebration: Celebration
     let start: () -> Void
     let customizeFinale: () -> Void
@@ -276,7 +283,7 @@ struct ReadyPanel: View {
                 preset("5 min", seconds: 300)
             }
 
-            DurationPicker(duration: $duration)
+            DurationPicker(duration: $duration, showHours: showHours)
                 .padding(.top, 8)
 
             Button(action: start) {

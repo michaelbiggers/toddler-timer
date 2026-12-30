@@ -6,9 +6,75 @@ final class TimerControlsTests: XCTestCase {
     }
 
     @MainActor
+    func testLegacyDurationStartsWithOnlyVisibleUnits() {
+        let app = makeApp()
+        let launchArguments = app.launchArguments
+        app.launchArguments += ["-showHours", "YES"]
+        app.launch()
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "1")
+        app.terminate()
+        app.launchArguments = launchArguments
+        app.configureTestClock(steps: ["1"])
+        app.launch()
+        XCTAssertFalse(app.staticTexts["Hours"].exists)
+        app.buttons["Start"].tap()
+        XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "2 minutes")
+    }
+
+    @MainActor
+    func testDisablingHoursPreservesMinutesAndSecondsAcrossLaunch() {
+        let app = makeApp()
+        app.configureTestClock(steps: ["1"])
+        app.launch()
+        let hours = app.pickerWheels.element(boundBy: 0)
+        let minutes = app.pickerWheels.element(boundBy: 1)
+        let seconds = app.pickerWheels.element(boundBy: 2)
+
+        func toggleHours() {
+            app.buttons["Settings"].tap()
+            app.switches["Show Hours"].coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            app.buttons["Close"].tap()
+        }
+
+        toggleHours()
+        hours.adjust(toPickerWheelValue: "1")
+        minutes.adjust(toPickerWheelValue: "15")
+        seconds.adjust(toPickerWheelValue: "30")
+        toggleHours()
+        app.terminate()
+        app.launch()
+        XCTAssertFalse(app.staticTexts["Hours"].exists)
+        let visibleMinutes = app.pickerWheels.element(boundBy: 0)
+        let visibleSeconds = app.pickerWheels.element(boundBy: 1)
+        XCTAssertEqual(visibleMinutes.value as? String, "15")
+        XCTAssertEqual(visibleSeconds.value as? String, "30")
+        app.buttons["Start"].tap()
+        XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "15 minutes, 30 seconds")
+        app.buttons["Stop"].tap()
+
+        toggleHours()
+        XCTAssertEqual(hours.value as? String, "0")
+        app.buttons["1 min"].tap()
+        minutes.adjust(toPickerWheelValue: "0")
+        hours.adjust(toPickerWheelValue: "1")
+        toggleHours()
+        XCTAssertEqual(visibleMinutes.value as? String, "0")
+        XCTAssertEqual(visibleSeconds.value as? String, "0")
+        XCTAssertFalse(app.buttons["Start"].isEnabled)
+        toggleHours()
+        XCTAssertEqual(hours.value as? String, "0")
+    }
+
+    @MainActor
     func testPresetsCanBeFineTunedAndSavedAcrossLaunch() {
         let app = makeApp()
         app.launch()
+        app.buttons["Settings"].tap()
+        let showHours = app.switches["Show Hours"]
+        XCTAssertEqual(showHours.value as? String, "0")
+        XCTAssertTrue(app.staticTexts["Set timers for 1 hour or more."].exists)
+        showHours.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        app.buttons["Close"].tap()
         let hours = app.pickerWheels.element(boundBy: 0)
         let minutes = app.pickerWheels.element(boundBy: 1)
         let seconds = app.pickerWheels.element(boundBy: 2)
@@ -47,7 +113,7 @@ final class TimerControlsTests: XCTestCase {
         let paused = app.staticTexts["Paused"]
         let finished = app.staticTexts["Time’s up!"]
         let remaining = app.staticTexts["Remaining time"]
-        app.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "25")
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: "25")
 
         app.buttons["Start"].tap()
         XCTAssertTrue(running.exists)
@@ -76,7 +142,7 @@ final class TimerControlsTests: XCTestCase {
         app.buttons["Stop"].tap()
         XCTAssertTrue(ready.exists)
         XCTAssertFalse(finished.exists)
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "25")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "25")
 
         app.buttons["Start"].tap()
         app.advanceTestClock("144.5")

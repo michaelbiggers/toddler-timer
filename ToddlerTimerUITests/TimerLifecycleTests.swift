@@ -61,7 +61,7 @@ final class TimerLifecycleTests: XCTestCase {
             app.launch()
             XCTAssertTrue(app.staticTexts["Set Timer"].exists)
             XCTAssertTrue(app.showsCharacter("Fox"))
-            XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "2")
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "2")
         }
     }
 

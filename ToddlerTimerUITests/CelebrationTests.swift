@@ -28,11 +28,11 @@ final class CelebrationTests: XCTestCase {
         XCTAssertTrue(app.showsCharacter("Puppy"))
         XCTAssertTrue(app.images["Orchard"].exists)
         app.buttons["Shuffle"].tap()
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "1")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "1")
         app.terminate()
         app.launch()
 
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "1")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "1")
         XCTAssertTrue(app.buttons["Change finale"].value as? String == "Heart")
         openCelebrations(in: app)
         XCTAssertTrue(heart.isSelected)
@@ -118,7 +118,7 @@ final class CelebrationTests: XCTestCase {
         app.configureTestClock(steps: ["10", "5"])
         app.launch()
         app.buttons["Settings"].tap()
-        let motion = app.switches["Reduce celebration motion"]
+        let motion = app.switches["Reduce Finale Motion"]
         XCTAssertEqual(motion.value as? String, "0")
         // The accessibility element spans the row, while the switch is at its trailing edge.
         motion.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))

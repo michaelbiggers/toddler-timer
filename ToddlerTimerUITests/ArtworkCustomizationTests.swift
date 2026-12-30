@@ -29,7 +29,7 @@ final class ArtworkCustomizationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Character"].isSelected)
         XCTAssertTrue(app.buttons["Fox"].isSelected)
         app.buttons["Close"].tap()
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "5")
         app.buttons["Start"].tap()
         XCTAssertFalse(finale.exists)
         XCTAssertFalse(app.buttons["Change character"].exists)
@@ -76,13 +76,13 @@ final class ArtworkCustomizationTests: XCTestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(app.showsCharacter("Fox"))
         XCTAssertTrue(app.images["Meadow"].exists)
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "5")
 
         app.terminate()
         app.launch()
         XCTAssertTrue(app.showsCharacter("Fox"))
         XCTAssertTrue(app.images["Meadow"].exists)
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "5")
     }
 
     @MainActor
@@ -96,13 +96,13 @@ final class ArtworkCustomizationTests: XCTestCase {
         let image = try XCTUnwrap(["Puppy", "Fox"].first { app.images[$0].exists })
         let background = try XCTUnwrap(["Orchard", "Meadow"].first { app.images[$0].exists })
         XCTAssertTrue(image == "Fox" || background == "Meadow")
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "5")
 
         app.terminate()
         app.launch()
         XCTAssertTrue(app.showsCharacter(image))
         XCTAssertTrue(app.images[background].exists)
-        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "5")
     }
 
     @MainActor
