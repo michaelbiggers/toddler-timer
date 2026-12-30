@@ -116,7 +116,7 @@ final class PictureRevealTests: XCTestCase {
         app.configureTestClock(steps: ["0.899", "0.002", "0.599", "1", "0.5"])
         app.launch()
         app.buttons["10 sec"].tap()
-        app.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "5")
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: "5")
         app.buttons["Start"].tap()
 
         let held = try cueBrightness(in: app)
