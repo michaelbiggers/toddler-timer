@@ -124,7 +124,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
 
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.buttons["Manage subscription"].isEnabled)
-        app.switches["Reduce celebration motion"].tap()
+        app.switches["Reduce Finale Motion"].tap()
         app.buttons["Close"].tap()
         app.buttons["10 sec"].tap()
         app.buttons["Customize"].tap()
@@ -156,7 +156,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Ready!"].exists)
             XCTAssertTrue(app.images["Puppy"].exists)
             XCTAssertTrue(app.images["Orchard"].exists)
-            XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "10")
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "10")
             if finishAction == "Done" {
                 app.buttons["Start"].tap()
                 XCTAssertTrue(app.images["Puppy"].exists)

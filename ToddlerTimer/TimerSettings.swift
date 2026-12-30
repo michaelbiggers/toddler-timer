@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TimerSettings: View {
+    @Binding var showHours: Bool
     @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
     @Environment(ArtworkSubscription.self) private var subscription
     @State private var subscriptionStatus: String?
@@ -10,7 +11,15 @@ struct TimerSettings: View {
     var body: some View {
         NavigationStack {
             Form {
-                Toggle("Reduce celebration motion", isOn: $reduceCelebrationMotion)
+                Section("Timer Behavior") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("Show Hours", isOn: $showHours)
+                        Text("Set timers for 1 hour or more.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Toggle("Reduce Finale Motion", isOn: $reduceCelebrationMotion)
+                }
                 Section("Subscription") {
                     Button("Restore purchases") {
                         performSubscriptionAction {
