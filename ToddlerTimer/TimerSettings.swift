@@ -75,7 +75,7 @@ struct TimerSettings: View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(title, isOn: isOn)
             Text(help)
-                .font(.footnote)
+                .font(.fredokaRegular(size: 13, relativeTo: .footnote))
                 .foregroundStyle(.secondary)
         }
     }

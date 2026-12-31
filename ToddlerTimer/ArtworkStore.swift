@@ -45,7 +45,7 @@ final class ArtworkStore {
     #endif
     private var lastUpdate: Date?
     private var lastTransaction: Date?
-    private var lastUpdateWasGrant = false
+    private var lastStreamResponse: ArtworkAccess?
     private(set) var access: ArtworkAccess
     private static let ownershipKey = "verifiedArtworkCollections"
 
@@ -125,7 +125,8 @@ final class ArtworkStore {
         // A purchase or restore made while this request is in flight takes precedence,
         // even if the launch response gets a later server timestamp.
         let previousTransaction = lastTransaction
-        guard let result = await launchResult(), previousTransaction == lastTransaction else { return }
+        guard let result = await launchResult(),
+              canApply(result.access, at: result.date, after: previousTransaction) else { return }
         record(result.access, at: result.date)
     }
 
@@ -149,14 +150,21 @@ final class ArtworkStore {
             if ProcessInfo.processInfo.arguments.contains("-UITestDelayRestore") {
                 await withCheckedContinuation { pendingRefresh = $0 }
             }
-            guard let restored = try? controlledStore.restore(),
-                  previousTransaction == lastTransaction else { return .failed }
-            return completeTransaction(restored, at: Date())
+            guard let restored = try? controlledStore.restore() else { return .failed }
+            let date = Date()
+            guard canApply(restored, at: date, after: previousTransaction) else { return .failed }
+            return completeTransaction(restored, at: date)
         }
         #endif
         guard let customer = try? await purchases?.restorePurchases(),
-              previousTransaction == lastTransaction else { return .failed }
-        return receive(customer)
+              let result = verifiedAccess(customer),
+              canApply(result.access, at: result.date, after: previousTransaction) else { return .failed }
+        return completeTransaction(result.access, at: result.date)
+    }
+
+    private func canApply(_ received: ArtworkAccess, at date: Date, after previousTransaction: Date?) -> Bool {
+        // RevenueCat can publish the request's own response before returning it.
+        previousTransaction == lastTransaction || (date == lastUpdate && received == lastStreamResponse)
     }
 
     func offering(for collection: ArtworkCollection) async throws -> Offering? {
@@ -201,15 +209,19 @@ final class ArtworkStore {
     // It can add access, but only an explicit result can remove a collection.
     private func grant(_ received: ArtworkAccess, at date: Date) {
         guard !received.owned.isSubset(of: access.owned) else { return }
-        record(ArtworkAccess(owned: access.owned.union(received.owned)), at: date, grantOnly: true)
+        let combined = ArtworkAccess(owned: access.owned.union(received.owned))
+        if record(combined, at: date, grantOnly: true) {
+            lastTransaction = date
+            lastStreamResponse = received
+        }
     }
 
     @discardableResult
     private func record(_ receivedAccess: ArtworkAccess, at date: Date, grantOnly: Bool = false) -> Bool {
         // The stream can emit the same response before a fetch or restore returns.
-        let reconcilesGrant = lastUpdateWasGrant && !grantOnly && date == lastUpdate
+        let reconcilesGrant = !grantOnly && date == lastUpdate && receivedAccess == lastStreamResponse
         if reconcilesGrant || (lastUpdate.map({ date > $0 }) ?? true) {
-            lastUpdateWasGrant = grantOnly
+            lastStreamResponse = nil
             lastUpdate = date
             access = receivedAccess
             TimerPreferences.defaults.set([

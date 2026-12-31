@@ -25,6 +25,22 @@ final class ArtworkStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testEarlierLaunchRefreshCannotUndoPendingApproval() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestPendingPurchase", "-UITestArtworkRefresh", "delayed"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        app.buttons["Bear, Locked"].tap()
+        app.buttons["Buy Classic Collection"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Approve purchase"].tap()
+        app.buttons["Finish store refresh"].tap()
+        app.buttons["Customize"].tap()
+        XCTAssertTrue(app.buttons["Bear"].exists)
+        XCTAssertTrue(app.buttons["Puppy"].isSelected)
+    }
+
+    @MainActor
     func testPendingApprovalUnlocksWithoutChangingSetupOrRemovingOtherCollections() {
         let app = isolatedApp()
         let base = app.launchArguments + ["-UITestSecondCollection"]
@@ -410,8 +426,14 @@ final class ArtworkStoreTests: XCTestCase {
         app.buttons["Restore purchases"].tap()
         XCTAssertTrue(app.alerts.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
         app.alerts.buttons["OK"].tap()
-        app.switches["Play Finale on Stop"].tap()
-        app.switches["Reduce Finale Motion"].tap()
+        for label in ["Play Finale on Stop", "Reduce Finale Motion"] {
+            let toggle = app.switches[label]
+            XCTAssertEqual(toggle.value as? String, "0", label)
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+                .withOffset(CGVector(dx: -26, dy: 0))
+                .tap()
+            XCTAssertEqual(toggle.value as? String, "1", label)
+        }
         app.buttons["Close"].tap()
         app.buttons["10 sec"].tap()
         app.buttons["Change character"].tap()
