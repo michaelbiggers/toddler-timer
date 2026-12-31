@@ -118,6 +118,11 @@ struct TimerScreen: View {
         }
         #if DEBUG
         .overlay(alignment: .topTrailing) {
+            if subscription.pendingRefresh != nil {
+                Button("Finish store refresh", action: subscription.finishControlledRefresh)
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if subscription.canSimulateExpiry {
                 Button("Expire artwork access", action: subscription.simulateExpiry)
                     .buttonStyle(.bordered)

@@ -1,0 +1,53 @@
+import XCTest
+
+final class OfflineArtworkTests: XCTestCase {
+    @MainActor
+    func testSavedArtworkStartsImmediatelyWhileOfflineAndReconcilesOnLaterLaunch() {
+        let app = XCUIApplication()
+        let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkSubscription"]
+        app.launchArguments = base + ["-UITestOwnedCollections", "classic", "-UITestArtworkRefresh", "weeksAgo"]
+        app.launch()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.images["Trash Truck"].exists)
+        XCTAssertTrue(app.images["Snowy Woods"].exists)
+        app.terminate()
+
+        for response in ["delayed", "failure", "unconfigured", "stale"] {
+            app.launchArguments = base + ["-UITestArtworkRefresh", response]
+            app.launch()
+            app.buttons["Start"].tap()
+            XCTAssertTrue(app.images["Trash Truck"].exists, response)
+            XCTAssertTrue(app.images["Snowy Woods"].exists, response)
+            XCTAssertFalse(app.alerts.firstMatch.exists)
+            app.terminate()
+        }
+
+        app.launchArguments = base + ["-UITestOwnedCollections", "none"]
+        app.launch()
+        XCTAssertTrue(app.images["Puppy"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.images["Orchard"].exists)
+    }
+
+    @MainActor
+    func testEarlierLaunchRequestCannotUndoPurchaseOrRestore() {
+        for action in ["Subscribe", "Restore purchases"] {
+            let app = XCUIApplication()
+            let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkSubscription"]
+            app.launchArguments = base + ["-UITestRestorableArtworkSubscription", "-UITestArtworkRefresh", "delayed"]
+            app.launch()
+            app.buttons["Customize"].tap()
+            app.buttons["Bear, Locked"].tap()
+            app.buttons[action].tap()
+            XCTAssertTrue(app.buttons["Bear"].waitForExistence(timeout: 5))
+            app.buttons["Close"].tap()
+            app.buttons["Finish store refresh"].tap()
+            XCTAssertTrue(app.images["Bear"].exists, action)
+            app.terminate()
+
+            app.launchArguments = base + ["-UITestArtworkRefresh", "failure"]
+            app.launch()
+            XCTAssertTrue(app.images["Bear"].exists, action)
+            app.terminate()
+        }
+    }
+}

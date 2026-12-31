@@ -22,7 +22,7 @@ struct ArtworkAccess: Equatable {
 @MainActor
 @Observable
 final class ArtworkSubscription {
-    private static let entitlementID = "two_more_minutes_unlimited"
+    private static let entitlementID = "classic_collection"
 
     private let purchases: Purchases?
     #if DEBUG
@@ -30,17 +30,21 @@ final class ArtworkSubscription {
     #endif
     private var lastUpdate: Date?
     private(set) var access: ArtworkAccess
-    private(set) var expirationDate: Date?
+    private static let ownershipKey = "verifiedArtworkCollections"
 
     init(bundle: Bundle = .main) {
+        let saved = TimerPreferences.defaults.dictionary(forKey: Self.ownershipKey)
+        let collections = saved?["collections"] as? [String] ?? []
+        lastUpdate = saved?["requestDate"] as? Date
+        access = ArtworkAccess(owned: Set(collections.compactMap(ArtworkCollection.init(rawValue:))))
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        controlledStore = arguments.contains("-UITestArtworkSubscription")
+        controlledStore = arguments.contains("-UITestArtworkSubscription") && !arguments.contains("unconfigured")
             ? ControlledArtworkStore(hasRestorableSubscription: arguments.contains("-UITestRestorableArtworkSubscription"))
             : nil
-        if let controlledStore {
+        if arguments.contains("-UITestArtworkSubscription") {
             purchases = nil
-            access = controlledStore.initialAccess
+            if controlledStore != nil { Task { await refresh() } }
             return
         }
         #endif
@@ -48,10 +52,9 @@ final class ArtworkSubscription {
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if key.isEmpty || key.hasPrefix("$(") {
             purchases = nil
-            access = .free
         } else {
             purchases = Purchases.isConfigured ? Purchases.shared : Purchases.configure(withAPIKey: key)
-            access = .unknown
+            Task { await refresh() }
         }
     }
 
@@ -63,6 +66,13 @@ final class ArtworkSubscription {
     }
 
     #if DEBUG
+    private(set) var pendingRefresh: CheckedContinuation<Void, Never>?
+
+    func finishControlledRefresh() {
+        pendingRefresh?.resume()
+        pendingRefresh = nil
+    }
+
     var usesControlledStore: Bool { controlledStore != nil }
 
     var canSimulateExpiry: Bool {
@@ -81,30 +91,24 @@ final class ArtworkSubscription {
     }
     #endif
 
-    func watchStoreUpdates() async {
-        guard let purchases else { return }
-        for await customer in purchases.customerInfoStream {
-            receive(customer)
+    private func refresh() async {
+        // A purchase or restore made while this request is in flight takes precedence,
+        // even if the launch response gets a later server timestamp.
+        let previousUpdate = lastUpdate
+        #if DEBUG
+        if let controlledStore {
+            if ProcessInfo.processInfo.arguments.contains("delayed") {
+                await withCheckedContinuation { pendingRefresh = $0 }
+            }
+            guard let result = try? controlledStore.refresh(), previousUpdate == lastUpdate else { return }
+            record(result.access, at: result.date)
+            return
         }
-    }
-
-    func refresh() async {
+        #endif
         guard let purchases,
               let customer = try? await purchases.customerInfo(fetchPolicy: .fetchCurrent),
-              !Task.isCancelled else { return }
+              previousUpdate == lastUpdate else { return }
         receive(customer)
-    }
-
-    func watchExpiration() async {
-        guard let expiration = expirationDate else { return }
-        while !Task.isCancelled, expirationDate == expiration {
-            let remaining = expiration.timeIntervalSinceNow
-            if remaining <= 0 {
-                // Let RevenueCat determine whether the subscription renewed or expired.
-                await refresh()
-            }
-            try? await Task.sleep(for: .seconds(remaining > 0 ? remaining : 60))
-        }
     }
 
     @discardableResult
@@ -130,9 +134,12 @@ final class ArtworkSubscription {
 
     @discardableResult
     func receive(_ customer: CustomerInfo) -> Bool {
+        // Offline StoreKit results may omit entitlements known to RevenueCat.
+        guard customer.entitlements.verification != .verifiedOnDevice,
+              customer.entitlements.verification != .failed else { return false }
         let entitlement = customer.entitlements[Self.entitlementID]
         let receivedAccess: ArtworkAccess = entitlement?.isActive == true ? ArtworkAccess(owned: [.classic]) : .free
-        return record(receivedAccess, at: customer.requestDate, expirationDate: entitlement?.expirationDate)
+        return record(receivedAccess, at: customer.requestDate)
     }
 
     func manageSubscription() async throws {
@@ -140,11 +147,14 @@ final class ArtworkSubscription {
     }
 
     @discardableResult
-    private func record(_ receivedAccess: ArtworkAccess, at date: Date, expirationDate: Date? = nil) -> Bool {
-        if lastUpdate.map({ date >= $0 }) ?? true {
+    private func record(_ receivedAccess: ArtworkAccess, at date: Date) -> Bool {
+        if lastUpdate.map({ date > $0 }) ?? true {
             lastUpdate = date
             access = receivedAccess
-            self.expirationDate = receivedAccess.owned.contains(.classic) ? expirationDate : nil
+            TimerPreferences.defaults.set([
+                "collections": receivedAccess.owned.map(\.rawValue),
+                "requestDate": date
+            ], forKey: Self.ownershipKey)
         }
         return receivedAccess.owned.contains(.classic) && access.owned.contains(.classic)
     }
@@ -153,6 +163,19 @@ final class ArtworkSubscription {
 #if DEBUG
 private struct ControlledArtworkStore {
     let hasRestorableSubscription: Bool
+
+    func refresh() throws -> (access: ArtworkAccess, date: Date) {
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-UITestArtworkRefresh") {
+            switch arguments[flag + 1] {
+            case "failure": throw URLError(.notConnectedToInternet)
+            case "stale": return (.free, .distantPast)
+            case "weeksAgo": return (initialAccess, Date(timeIntervalSinceNow: -60 * 86_400))
+            default: break
+            }
+        }
+        return (initialAccess, Date())
+    }
 
     var initialAccess: ArtworkAccess {
         let arguments = ProcessInfo.processInfo.arguments
