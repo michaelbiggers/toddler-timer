@@ -30,7 +30,7 @@ final class OfflineArtworkTests: XCTestCase {
 
     @MainActor
     func testEarlierLaunchRequestCannotUndoPurchaseOrRestore() {
-        for action in ["Subscribe", "Restore purchases"] {
+        for action in ["Buy Classic Collection", "Restore purchases"] {
             let app = XCUIApplication()
             let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkSubscription"]
             app.launchArguments = base + ["-UITestRestorableArtworkSubscription", "-UITestArtworkRefresh", "delayed"]

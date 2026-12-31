@@ -8,6 +8,16 @@ enum ArtworkCollection: String, CaseIterable {
     #if DEBUG
     case winter
     #endif
+
+    var storeIdentifier: String? {
+        switch self {
+        case .starter: nil
+        case .classic: "classic_collection"
+        #if DEBUG
+        case .winter: nil
+        #endif
+        }
+    }
 }
 
 struct Artwork: Identifiable, Equatable {

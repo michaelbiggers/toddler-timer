@@ -45,7 +45,7 @@ struct ArtworkCustomization: View {
             }
         }
         .sheet(item: $requestedArtwork) { artwork in
-            ArtworkPaywall {
+            ArtworkPaywall(collection: artwork.collection) {
                 selection.select(artwork, access: subscription.access)
             }
         }

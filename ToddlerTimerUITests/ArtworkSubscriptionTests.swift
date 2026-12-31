@@ -57,6 +57,60 @@ final class ArtworkSubscriptionTests: XCTestCase {
     }
 
     @MainActor
+    func testBuyingWinterFirstLeavesClassicLockedUntilPurchased() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestSecondCollection"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        app.buttons["Bunny, Locked"].tap()
+        app.buttons["Buy Winter Collection"].tap()
+        XCTAssertTrue(app.buttons["Bunny"].isSelected)
+        XCTAssertTrue(app.buttons["Bear, Locked"].exists)
+        app.buttons["Background"].tap()
+        XCTAssertTrue(app.buttons["Orchard"].isSelected)
+        app.buttons["Sunset, Locked"].tap()
+        app.buttons["Buy Classic Collection"].tap()
+        XCTAssertTrue(app.buttons["Sunset"].isSelected)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.images["Bunny"].exists)
+        XCTAssertTrue(app.images["Sunset"].exists)
+    }
+
+    @MainActor
+    func testCancelledPurchasePreservesSetup() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestCancelArtworkPurchase"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        app.buttons["Fox"].tap()
+        app.buttons["Bear, Locked"].tap()
+        app.buttons["Buy Classic Collection"].tap()
+        XCTAssertTrue(app.buttons["Fox"].isSelected)
+        XCTAssertTrue(app.buttons["Bear, Locked"].exists)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.images["Fox"].exists)
+        XCTAssertTrue(app.images["Orchard"].exists)
+    }
+
+    @MainActor
+    func testUnavailableOfferOnlyAppearsOnLockedTapAndKeepsFreeTimerUsable() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestUnavailableArtworkOffer"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        app.buttons["Fox"].tap()
+        XCTAssertFalse(app.staticTexts["Collection unavailable"].exists)
+        app.buttons["Bear, Locked"].tap()
+        XCTAssertTrue(app.staticTexts["Collection unavailable"].waitForExistence(timeout: 3))
+        app.buttons["Close offer"].tap()
+        XCTAssertTrue(app.buttons["Fox"].isSelected)
+        app.buttons["Close"].tap()
+        app.buttons["Start"].tap()
+        XCTAssertTrue(app.buttons["Pause"].exists)
+        XCTAssertTrue(app.images["Fox"].exists)
+    }
+
+    @MainActor
     func testDismissingTheOfferPreservesTheSelectedPicture() {
         let app = isolatedApp()
         app.launch()
@@ -88,7 +142,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         app.buttons["Customize"].tap()
         app.buttons["Background"].tap()
         app.buttons["Sunset, Locked"].tap()
-        app.buttons["Subscribe"].tap()
+        app.buttons["Buy Classic Collection"].tap()
         let sunset = app.buttons["Sunset"]
         XCTAssertTrue(sunset.waitForExistence(timeout: 5))
         XCTAssertTrue(sunset.isSelected)
@@ -121,7 +175,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
         }
 
         app.buttons["Trash Truck, Locked"].tap()
-        app.buttons["Subscribe"].tap()
+        app.buttons["Buy Classic Collection"].tap()
         let truck = app.buttons["Trash Truck"]
         XCTAssertTrue(truck.waitForExistence(timeout: 5))
         XCTAssertTrue(truck.isSelected)
