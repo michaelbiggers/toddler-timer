@@ -34,7 +34,25 @@ Set `TODDLER_TIMER_REVENUECAT_API_KEY` to the matching **public Apple SDK key** 
 - **App Store Connect** — RevenueCat’s App Store sync reported `applied` for one new product, `classic_collection`, with US availability, US $4.99, English metadata, review notes and approved Family Sharing enabled. The sync used a blank review screenshot as a fallback. Its replacement, legacy promotional image removal and submission checks remain pending.
 - **2026-12-30, RevenueCat mapping** — The CLI returned non-consumable `prod9b491e57b9` for `classic_collection` in the App Store app. Entitlement `entl64bd08614f` lists only that product. Offering `ofrngc09b52ce66` contains only Lifetime package `pkge5ed2df1e24`, which lists the same product. The former default offering is no longer current.
 - **Hosted paywall** — Preview and configuration checks confirmed purchase, restore and dismiss actions. Both price fields use the [localized price variable](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/variables) `{{ product.price }}`. The preview showed a sample $119.99. Verify US $4.99 against Apple's sheet in sandbox. After approval, the CLI confirmed publication of `pw22d035b2babc4138` and activation of Classic as the current offering. The offering verification returned no issues.
-- **Apple sandbox** — Pending. Record the release build number, revision, device, OS, storefront, observed prices and results per step in #55. Keep account details and credentials out of screenshots. Track simulator regressions separately.
+
+### Partial verification for #55 · 2026-12-30
+
+These checks used Debug 1.0 (1). No release candidate was archived or verified.
+
+**Hosted paywall on a physical device.** On iPhone 15 Pro running iOS 27.2.1 (`cdb4680`), the hosted offer showed $4.99 in both price fields and a visible restore action. Swiping down dismissed the offer. The check stopped before Apple's confirmation sheet. No transaction or restore was attempted.
+
+**Simulator regression results.** All listed tests passed on iOS 26.5. Purchase and ownership scenarios used the controlled artwork store. The runs span several revisions.
+
+| Simulator | Revision | Passed | Coverage |
+| --- | --- | ---: | --- |
+| iPad Air 11-inch (M4) | `4aba250` | 17/17 | Setup, customization, free finales, picture reveal, Settings privacy link, timer controls and lifecycle |
+| iPhone 17 Pro | `2e85af8` | 17/17 | Same baseline suite |
+| iPad Air 11-inch (M4) | `2e85af8` | 15/15 | Locked artwork, dismissal, cancellation, purchase and selection, Settings, both restore paths, independent collections, Shuffle, offline launch and stale responses |
+| iPad Air 11-inch (M4) and iPhone 17 | `cdb4680` (iPad), pre-commit #54 (iPhone) | 1/1 each | Loss during a countdown, followed by Again or return to setup |
+
+**Release blockers.** Run the full suite on the final revision and check the signed candidate on both form factors, including the hosted layout on the 11-inch iPad Air. Apple sandbox checks remain open for confirmation-sheet pricing, a second storefront, cancellation, purchases and automatic selection, offline relaunch, fresh-install recognition and both restore paths, Family Sharing and revocation. The simulator results provide no evidence of Apple account eligibility or propagation times. Complete the App Store Connect checks above before submission.
+
+Record the release build number, revision, device, OS, storefront, observed prices and results per step in #55. Keep account details and credentials out of screenshots.
 
 ## Apple sandbox walkthrough (#55)
 
