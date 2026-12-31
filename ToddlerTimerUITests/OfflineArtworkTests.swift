@@ -4,7 +4,7 @@ final class OfflineArtworkTests: XCTestCase {
     @MainActor
     func testSavedArtworkStartsImmediatelyWhileOfflineAndReconcilesOnLaterLaunch() {
         let app = XCUIApplication()
-        let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkSubscription"]
+        let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkStore"]
         app.launchArguments = base + ["-UITestOwnedCollections", "classic", "-UITestArtworkRefresh", "weeksAgo"]
         app.launch()
         app.buttons["Shuffle"].tap()
@@ -32,12 +32,15 @@ final class OfflineArtworkTests: XCTestCase {
     func testEarlierLaunchRequestCannotUndoPurchaseOrRestore() {
         for action in ["Buy Classic Collection", "Restore purchases"] {
             let app = XCUIApplication()
-            let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkSubscription"]
-            app.launchArguments = base + ["-UITestRestorableArtworkSubscription", "-UITestArtworkRefresh", "delayed"]
+            let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkStore"]
+            app.launchArguments = base + ["-UITestRestorableCollections", "classic", "-UITestArtworkRefresh", "delayed"]
             app.launch()
             app.buttons["Customize"].tap()
             app.buttons["Bear, Locked"].tap()
             app.buttons[action].tap()
+            if action == "Restore purchases" {
+                app.alerts.buttons["OK"].tap()
+            }
             XCTAssertTrue(app.buttons["Bear"].waitForExistence(timeout: 5))
             app.buttons["Close"].tap()
             app.buttons["Finish store refresh"].tap()

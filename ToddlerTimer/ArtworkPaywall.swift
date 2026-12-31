@@ -4,13 +4,14 @@ import SwiftUI
 
 struct ArtworkPaywall: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(ArtworkSubscription.self) private var subscription
+    @Environment(ArtworkStore.self) private var artworkStore
     @State private var offering: Offering?
     @State private var loading = true
     @State private var unavailable = false
 
     let collection: ArtworkCollection
     let unlocked: () -> Void
+    let restored: (RestoreResult) -> Void
 
     var body: some View {
         NavigationStack {
@@ -18,7 +19,10 @@ struct ArtworkPaywall: View {
                 PaywallView(offering: offering)
                     .onPurchaseCompleted { customer in receive(customer) }
                     .onPurchaseCancelled { dismiss() }
-                    .onRestoreCompleted { customer in receive(customer) }
+                    .onRestoreCompleted { customer in
+                        finishRestore(artworkStore.receive(customer) ? .completed(artworkStore.access) : .failed)
+                    }
+                    .onRestoreFailure { _ in finishRestore(.failed) }
             } else {
                 fallbackContent
                     .toolbar {
@@ -33,9 +37,9 @@ struct ArtworkPaywall: View {
         }
         .task {
             #if DEBUG
-            if subscription.hasControlledOffer { return }
+            if artworkStore.hasControlledOffer { return }
             #endif
-            offering = try? await subscription.offering(for: collection)
+            offering = try? await artworkStore.offering(for: collection)
             loading = false
         }
         .alert("Couldn’t verify collection access", isPresented: $unavailable) {
@@ -46,10 +50,10 @@ struct ArtworkPaywall: View {
     @ViewBuilder
     private var fallbackContent: some View {
         #if DEBUG
-        if subscription.hasControlledOffer {
+        if artworkStore.hasControlledOffer {
             VStack(spacing: 12) {
                 Button(collection == .winter ? "Buy Winter Collection" : "Buy Classic Collection") {
-                    if subscription.purchaseFromControlledStore(collection) {
+                    if artworkStore.purchaseFromControlledStore(collection) {
                         finish()
                     } else {
                         dismiss()
@@ -58,8 +62,7 @@ struct ArtworkPaywall: View {
                 .buttonStyle(.borderedProminent)
                 Button("Restore purchases") {
                     Task {
-                        _ = try? await subscription.restorePurchases()
-                        finish()
+                        finishRestore(await artworkStore.restorePurchases())
                     }
                 }
             }
@@ -85,12 +88,20 @@ struct ArtworkPaywall: View {
     }
 
     private func receive(_ customer: CustomerInfo) {
-        subscription.receive(customer)
+        artworkStore.receive(customer)
         finish()
     }
 
+    private func finishRestore(_ result: RestoreResult) {
+        if case .completed(let access) = result, access.owned.contains(collection) {
+            unlocked()
+        }
+        restored(result)
+        dismiss()
+    }
+
     private func finish() {
-        guard subscription.access.owned.contains(collection) else {
+        guard artworkStore.access.owned.contains(collection) else {
             unavailable = true
             return
         }

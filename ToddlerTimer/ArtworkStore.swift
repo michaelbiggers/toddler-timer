@@ -14,14 +14,34 @@ struct ArtworkAccess: Equatable {
         self.isKnown = isKnown
     }
 
+    var collectionNames: [String] {
+        ArtworkCollection.allCases.filter(owned.contains).map(\.name)
+    }
+
     func permits(_ artwork: Artwork) -> Bool {
         artwork.collection == .starter || owned.contains(artwork.collection)
     }
 }
 
+enum RestoreResult {
+    case completed(ArtworkAccess)
+    case failed
+
+    var message: String {
+        switch self {
+        case .completed(let access):
+            let names = access.collectionNames
+            guard !names.isEmpty else { return String(localized: "No purchases found.") }
+            return String(localized: "Restored \(names.formatted(.list(type: .and))).")
+        case .failed:
+            return String(localized: "Couldn’t restore purchases. Try again later.")
+        }
+    }
+}
+
 @MainActor
 @Observable
-final class ArtworkSubscription {
+final class ArtworkStore {
     private let purchases: Purchases?
     #if DEBUG
     private let controlledStore: ControlledArtworkStore?
@@ -37,10 +57,10 @@ final class ArtworkSubscription {
         access = ArtworkAccess(owned: Set(collections.compactMap(ArtworkCollection.init(rawValue:))))
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        controlledStore = arguments.contains("-UITestArtworkSubscription") && !arguments.contains("unconfigured")
-            ? ControlledArtworkStore(hasRestorableSubscription: arguments.contains("-UITestRestorableArtworkSubscription"))
+        controlledStore = arguments.contains("-UITestArtworkStore") && !arguments.contains("unconfigured")
+            ? ControlledArtworkStore()
             : nil
-        if arguments.contains("-UITestArtworkSubscription") {
+        if arguments.contains("-UITestArtworkStore") {
             purchases = nil
             if controlledStore != nil { Task { await refresh() } }
             return
@@ -54,13 +74,6 @@ final class ArtworkSubscription {
             purchases = Purchases.isConfigured ? Purchases.shared : Purchases.configure(withAPIKey: key)
             Task { await refresh() }
         }
-    }
-
-    var isConfigured: Bool {
-        #if DEBUG
-        if controlledStore != nil { return true }
-        #endif
-        return purchases != nil
     }
 
     #if DEBUG
@@ -114,16 +127,16 @@ final class ArtworkSubscription {
         receive(customer)
     }
 
-    @discardableResult
-    func restorePurchases() async throws -> Bool {
+    func restorePurchases() async -> RestoreResult {
         #if DEBUG
         if let controlledStore {
-            return record(controlledStore.restore(), at: Date())
+            guard let restored = try? controlledStore.restore(),
+                  record(restored, at: Date()) else { return .failed }
+            return .completed(access)
         }
         #endif
-        guard let purchases else { return false }
-        let customer = try await purchases.restorePurchases()
-        return receive(customer)
+        guard let customer = try? await purchases?.restorePurchases() else { return .failed }
+        return receive(customer) ? .completed(access) : .failed
     }
 
     func offering(for collection: ArtworkCollection) async throws -> Offering? {
@@ -149,10 +162,6 @@ final class ArtworkSubscription {
         return record(ArtworkAccess(owned: Set(owned)), at: customer.requestDate)
     }
 
-    func manageSubscription() async throws {
-        try await purchases?.showManageSubscriptions()
-    }
-
     @discardableResult
     private func record(_ receivedAccess: ArtworkAccess, at date: Date) -> Bool {
         if lastUpdate.map({ date > $0 }) ?? true {
@@ -163,14 +172,12 @@ final class ArtworkSubscription {
                 "requestDate": date
             ], forKey: Self.ownershipKey)
         }
-        return !receivedAccess.owned.isDisjoint(with: access.owned)
+        return lastUpdate == date && receivedAccess == access
     }
 }
 
 #if DEBUG
 private struct ControlledArtworkStore {
-    let hasRestorableSubscription: Bool
-
     func refresh() throws -> (access: ArtworkAccess, date: Date) {
         let arguments = ProcessInfo.processInfo.arguments
         if let flag = arguments.firstIndex(of: "-UITestArtworkRefresh") {
@@ -184,9 +191,11 @@ private struct ControlledArtworkStore {
         return (initialAccess, Date())
     }
 
-    var initialAccess: ArtworkAccess {
+    var initialAccess: ArtworkAccess { collections(for: "-UITestOwnedCollections") }
+
+    private func collections(for argument: String) -> ArtworkAccess {
         let arguments = ProcessInfo.processInfo.arguments
-        guard let index = arguments.firstIndex(of: "-UITestOwnedCollections"),
+        guard let index = arguments.firstIndex(of: argument),
               let ids = arguments.dropFirst(index + 1).first else { return .free }
         return ArtworkAccess(owned: Set(ids.split(separator: ",").compactMap {
             ArtworkCollection(rawValue: String($0))
@@ -198,8 +207,11 @@ private struct ControlledArtworkStore {
         return ArtworkAccess(owned: access.owned.union([collection]))
     }
 
-    func restore() -> ArtworkAccess {
-        hasRestorableSubscription ? ArtworkAccess(owned: [.classic]) : .free
+    func restore() throws -> ArtworkAccess {
+        if ProcessInfo.processInfo.arguments.contains("-UITestRestoreFailure") {
+            throw URLError(.notConnectedToInternet)
+        }
+        return collections(for: "-UITestRestorableCollections")
     }
 }
 #endif

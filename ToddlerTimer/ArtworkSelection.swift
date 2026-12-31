@@ -9,6 +9,16 @@ enum ArtworkCollection: String, CaseIterable {
     case winter
     #endif
 
+    var name: String {
+        switch self {
+        case .starter: String(localized: "Starter Collection")
+        case .classic: String(localized: "Classic Collection")
+        #if DEBUG
+        case .winter: "Winter Collection"
+        #endif
+        }
+    }
+
     var storeIdentifier: String? {
         switch self {
         case .starter: nil
@@ -56,7 +66,7 @@ enum ArtworkCatalog {
     private static var winterArtwork: ArtworkCollection {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
-        if arguments.contains("-UITestArtworkSubscription"), arguments.contains("-UITestSecondCollection") {
+        if arguments.contains("-UITestArtworkStore"), arguments.contains("-UITestSecondCollection") {
             return .winter
         }
         #endif
@@ -143,7 +153,7 @@ final class ArtworkSelection {
         let alternatives = pairs.filter { $0.image != image || $0.background != background }
 
         #if DEBUG
-        let useLastPair = ProcessInfo.processInfo.arguments.contains("-UITestArtworkSubscription")
+        let useLastPair = ProcessInfo.processInfo.arguments.contains("-UITestArtworkStore")
         let chosenPair = useLastPair ? alternatives.last : alternatives.randomElement()
         #else
         let chosenPair = alternatives.randomElement()

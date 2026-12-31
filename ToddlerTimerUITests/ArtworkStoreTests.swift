@@ -1,8 +1,85 @@
 import XCTest
 
-final class ArtworkSubscriptionTests: XCTestCase {
+final class ArtworkStoreTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
+    }
+
+    @MainActor
+    func testSettingsListsOnlyRecognizedPaidCollections() {
+        let app = isolatedApp()
+        let base = app.launchArguments + ["-UITestSecondCollection"]
+        for owned in ["none", "winter", "classic,winter"] {
+            app.launchArguments = base + ["-UITestOwnedCollections", owned]
+            app.launch()
+            app.buttons["Settings"].tap()
+            XCTAssertTrue(app.staticTexts["Collections"].exists)
+            XCTAssertTrue(app.buttons["Restore purchases"].isEnabled)
+            XCTAssertFalse(app.buttons["Manage subscription"].exists)
+            XCTAssertFalse(app.staticTexts["Starter Collection"].exists)
+            XCTAssertEqual(app.staticTexts["Classic Collection"].exists, owned.contains("classic"))
+            XCTAssertEqual(app.staticTexts["Winter Collection"].exists, owned.contains("winter"))
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testSettingsRestoresAllCollectionsAndReportsEmptyPurchases() {
+        let app = isolatedApp()
+        let base = app.launchArguments + ["-UITestSecondCollection", "-UITestRestorableCollections"]
+        for (owned, message) in [
+            ("none", "No purchases found."),
+            ("classic,winter", "Restored Classic Collection and Winter Collection.")
+        ] {
+            app.launchArguments = base + [owned]
+            app.launch()
+            app.buttons["Settings"].tap()
+            app.buttons["Restore purchases"].tap()
+            XCTAssertTrue(app.alerts.staticTexts[message].waitForExistence(timeout: 3))
+            app.alerts.buttons["OK"].tap()
+            XCTAssertEqual(app.staticTexts["Classic Collection"].exists, owned != "none")
+            XCTAssertEqual(app.staticTexts["Winter Collection"].exists, owned != "none")
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testRestoringDifferentCollectionPreservesSelection() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestSecondCollection", "-UITestRestorableCollections", "winter"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        app.buttons["Fox"].tap()
+        app.buttons["Bear, Locked"].tap()
+        app.buttons["Restore purchases"].tap()
+        XCTAssertTrue(app.alerts.staticTexts["Restored Winter Collection."].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["Fox"].isSelected)
+        XCTAssertTrue(app.buttons["Bear, Locked"].exists)
+        XCTAssertTrue(app.buttons["Bunny"].exists)
+    }
+
+    @MainActor
+    func testFailedRestorePreservesKnownAccessFromEitherEntryPoint() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestSecondCollection", "-UITestOwnedCollections", "winter", "-UITestRestoreFailure"]
+        app.launch()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Winter Collection"].exists)
+        let error = app.alerts.staticTexts["Couldn’t restore purchases. Try again later."]
+        app.buttons["Restore purchases"].tap()
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.staticTexts["Winter Collection"].exists)
+        app.buttons["Close"].tap()
+        app.buttons["Customize"].tap()
+        app.buttons["Bunny"].tap()
+        app.buttons["Bear, Locked"].tap()
+        app.buttons["Restore purchases"].tap()
+        XCTAssertTrue(error.waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["Bunny"].isSelected)
+        XCTAssertTrue(app.buttons["Bear, Locked"].exists)
     }
 
     @MainActor
@@ -188,7 +265,7 @@ final class ArtworkSubscriptionTests: XCTestCase {
     @MainActor
     func testRestoringOnAFreshSetupSelectsBearAndUnlocksBothCategories() {
         let app = isolatedApp()
-        app.launchArguments += ["-UITestRestorableArtworkSubscription"]
+        app.launchArguments += ["-UITestRestorableCollections", "classic"]
         app.launch()
         XCTAssertTrue(app.images["Puppy"].exists)
 
@@ -199,6 +276,8 @@ final class ArtworkSubscriptionTests: XCTestCase {
         let restore = app.buttons["Restore purchases"]
         XCTAssertTrue(restore.waitForExistence(timeout: 5))
         restore.tap()
+        XCTAssertTrue(app.alerts.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
+        app.alerts.buttons["OK"].tap()
 
         let unlockedBear = app.buttons["Bear"]
         XCTAssertTrue(unlockedBear.waitForExistence(timeout: 5))
@@ -222,13 +301,13 @@ final class ArtworkSubscriptionTests: XCTestCase {
     func testSettingsRestoreAndExpiryPreserveTheSessionUntilLeavingFinished() {
         let app = isolatedApp()
         app.launchArguments += [
-            "-UITestRestorableArtworkSubscription", "-UITestArtworkExpiry"
+            "-UITestRestorableCollections", "classic", "-UITestArtworkExpiry"
         ]
         app.configureTestClock(steps: ["10"])
         app.launch()
 
         app.buttons["Settings"].tap()
-        XCTAssertTrue(app.buttons["Manage subscription"].isEnabled)
+        XCTAssertTrue(app.buttons["Restore purchases"].isEnabled)
         app.switches["Reduce celebration motion"].tap()
         app.buttons["Close"].tap()
         app.buttons["10 sec"].tap()
@@ -285,8 +364,8 @@ final class ArtworkSubscriptionTests: XCTestCase {
     private func restoreInSettings(in app: XCUIApplication) {
         app.buttons["Settings"].tap()
         app.buttons["Restore purchases"].tap()
-        let restored = app.alerts["Subscription"]
-        XCTAssertTrue(restored.staticTexts["Subscriber artwork restored."].waitForExistence(timeout: 5))
+        let restored = app.alerts["Collections"]
+        XCTAssertTrue(restored.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
         restored.buttons["OK"].tap()
         app.buttons["Close"].tap()
     }
@@ -295,8 +374,8 @@ final class ArtworkSubscriptionTests: XCTestCase {
     private func isolatedApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "-UITestPreferencesSuite", "ArtworkSubscriptionTests.\(UUID())",
-            "-UITestArtworkSubscription"
+            "-UITestPreferencesSuite", "ArtworkStoreTests.\(UUID())",
+            "-UITestArtworkStore"
         ]
         return app
     }
