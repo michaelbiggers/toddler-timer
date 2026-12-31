@@ -134,7 +134,6 @@ final class ArtworkSelection {
 
     @discardableResult
     func replaceUnavailable(access: ArtworkAccess) -> Bool {
-        guard access != .unknown else { return false }
         let unavailable = [image, background].filter { !access.permits($0) }
         for artwork in unavailable {
             select(artwork.kind.starter, access: access)

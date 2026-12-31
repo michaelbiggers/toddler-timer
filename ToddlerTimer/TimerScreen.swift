@@ -123,11 +123,6 @@ struct TimerScreen: View {
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if artworkStore.canSimulateExpiry {
-                Button("Expire artwork access", action: artworkStore.simulateExpiry)
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
         .overlay(alignment: .topTrailing) {
             if !testClockSteps.isEmpty {

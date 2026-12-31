@@ -298,76 +298,61 @@ final class ArtworkStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testSettingsRestoreAndExpiryPreserveTheSessionUntilLeavingFinished() {
+    func testLossDuringCountdownKeepsMixedArtworkUntilLeavingFinished() {
         let app = isolatedApp()
-        app.launchArguments += [
-            "-UITestRestorableCollections", "classic", "-UITestArtworkExpiry"
-        ]
+        let base = app.launchArguments + ["-UITestSecondCollection"]
         app.configureTestClock(steps: ["10"])
-        app.launch()
+        for (remaining, finishAction, image, background) in [
+            ("winter", "Again", "Puppy", "Snowy Woods"),
+            ("classic", "Done", "Trash Truck", "Orchard")
+        ] {
+            app.launchArguments = base + ["-UITestOwnedCollections", "classic,winter"]
+            app.launch()
+            app.buttons["10 sec"].tap()
+            app.buttons["Shuffle"].tap()
+            XCTAssertTrue(app.images["Trash Truck"].exists)
+            XCTAssertTrue(app.images["Snowy Woods"].exists)
+            app.terminate()
 
-        app.buttons["Settings"].tap()
-        XCTAssertTrue(app.buttons["Restore purchases"].isEnabled)
-        app.switches["Reduce celebration motion"].tap()
-        app.buttons["Close"].tap()
-        app.buttons["10 sec"].tap()
-        app.buttons["Customize"].tap()
-        app.buttons["Celebration"].tap()
-        app.buttons["Heart"].tap()
-        app.buttons["Close"].tap()
-
-        for finishAction in ["Again", "Done"] {
-            restoreInSettings(in: app)
-
-            app.buttons["Customize"].tap()
-            app.buttons["Bear"].tap()
-            app.buttons["Background"].tap()
-            app.buttons["Sunset"].tap()
-            app.buttons["Close"].tap()
+            app.launchArguments = base + ["-UITestOwnedCollections", remaining, "-UITestArtworkRefresh", "delayed"]
+            app.launch()
             app.buttons["Start"].tap()
-            app.buttons["Pause"].tap()
-            app.buttons["Expire artwork access"].tap()
-            XCTAssertTrue(app.images["Bear"].exists)
-            XCTAssertTrue(app.images["Sunset"].exists)
-            app.buttons["Resume"].tap()
+            app.buttons["Finish store refresh"].tap()
+            XCTAssertTrue(app.images["Trash Truck"].exists)
+            XCTAssertTrue(app.images["Snowy Woods"].exists)
             app.advanceTestClock("10")
             XCTAssertTrue(app.buttons[finishAction].waitForExistence(timeout: 5))
-            XCTAssertTrue(app.images["Bear"].exists)
-            XCTAssertTrue(app.images["Sunset"].exists)
-            XCTAssertTrue(app.images["Heart celebration"].exists)
+            XCTAssertTrue(app.images["Trash Truck"].exists)
+            XCTAssertTrue(app.images["Snowy Woods"].exists)
 
             app.buttons[finishAction].tap()
             XCTAssertTrue(app.staticTexts["Ready!"].exists)
-            XCTAssertTrue(app.images["Puppy"].exists)
-            XCTAssertTrue(app.images["Orchard"].exists)
+            XCTAssertTrue(app.images[image].exists)
+            XCTAssertTrue(app.images[background].exists)
             XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "10")
-            if finishAction == "Done" {
-                app.buttons["Start"].tap()
-                XCTAssertTrue(app.images["Puppy"].exists)
-                XCTAssertTrue(app.images["Orchard"].exists)
-                XCTAssertEqual(app.staticTexts["Remaining time"].value as? String, "10 seconds")
-                app.buttons["Stop"].tap()
-            }
-        }
-        app.terminate()
-        app.launch()
-        restoreInSettings(in: app)
-        XCTAssertTrue(app.images["Puppy"].exists)
-        XCTAssertTrue(app.images["Orchard"].exists)
-        app.buttons["Expire artwork access"].tap()
-        app.buttons["Shuffle"].tap()
-        XCTAssertTrue(app.images["Fox"].exists)
-        XCTAssertTrue(app.images["Meadow"].exists)
-    }
+            app.buttons["Start"].tap()
+            XCTAssertTrue(app.buttons["Pause"].exists)
+            XCTAssertTrue(app.images[image].exists)
+            XCTAssertTrue(app.images[background].exists)
+            app.terminate()
 
-    @MainActor
-    private func restoreInSettings(in app: XCUIApplication) {
-        app.buttons["Settings"].tap()
-        app.buttons["Restore purchases"].tap()
-        let restored = app.alerts["Collections"]
-        XCTAssertTrue(restored.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
-        restored.buttons["OK"].tap()
-        app.buttons["Close"].tap()
+            app.launchArguments = base + ["-UITestArtworkRefresh", "failure"]
+            app.launch()
+            XCTAssertTrue(app.images[image].exists)
+            XCTAssertTrue(app.images[background].exists)
+            app.buttons["Settings"].tap()
+            XCTAssertEqual(app.staticTexts["Classic Collection"].exists, remaining == "classic")
+            XCTAssertEqual(app.staticTexts["Winter Collection"].exists, remaining == "winter")
+            app.buttons["Close"].tap()
+            app.buttons["Customize"].tap()
+            XCTAssertEqual(app.buttons["Bear, Locked"].exists, remaining == "winter")
+            XCTAssertEqual(app.buttons["Bunny, Locked"].exists, remaining == "classic")
+            app.buttons["Close"].tap()
+            app.buttons["Shuffle"].tap()
+            XCTAssertTrue(app.images[remaining == "classic" ? "Trash Truck" : "Bunny"].exists)
+            XCTAssertTrue(app.images[remaining == "classic" ? "Beach" : "Snowy Woods"].exists)
+            app.terminate()
+        }
     }
 
     @MainActor

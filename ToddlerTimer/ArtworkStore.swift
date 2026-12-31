@@ -3,15 +3,12 @@ import Observation
 import RevenueCat
 
 struct ArtworkAccess: Equatable {
-    static let unknown = ArtworkAccess(owned: [], isKnown: false)
     static let free = ArtworkAccess(owned: [])
 
     let owned: Set<ArtworkCollection>
-    private let isKnown: Bool
 
-    init(owned: Set<ArtworkCollection>, isKnown: Bool = true) {
+    init(owned: Set<ArtworkCollection>) {
         self.owned = owned.subtracting([.starter])
-        self.isKnown = isKnown
     }
 
     var collectionNames: [String] {
@@ -86,16 +83,6 @@ final class ArtworkStore {
 
     var hasControlledOffer: Bool {
         controlledStore != nil && !ProcessInfo.processInfo.arguments.contains("-UITestUnavailableArtworkOffer")
-    }
-
-    var canSimulateExpiry: Bool {
-        controlledStore != nil && access.owned.contains(.classic)
-            && ProcessInfo.processInfo.arguments.contains("-UITestArtworkExpiry")
-    }
-
-    func simulateExpiry() {
-        guard canSimulateExpiry else { return }
-        record(.free, at: Date())
     }
 
     func purchaseFromControlledStore(_ collection: ArtworkCollection) -> Bool {
