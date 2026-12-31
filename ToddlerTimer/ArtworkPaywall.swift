@@ -7,16 +7,18 @@ struct ArtworkPaywall: View {
     @Environment(ArtworkSubscription.self) private var subscription
     @State private var offering: Offering?
     @State private var loading = true
-    @State private var inactiveSubscription = false
+    @State private var unavailable = false
 
+    let collection: ArtworkCollection
     let unlocked: () -> Void
 
     var body: some View {
         NavigationStack {
             if let offering {
                 PaywallView(offering: offering)
-                    .onPurchaseCompleted { customer in finish(active: subscription.receive(customer)) }
-                    .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
+                    .onPurchaseCompleted { customer in receive(customer) }
+                    .onPurchaseCancelled { dismiss() }
+                    .onRestoreCompleted { customer in receive(customer) }
             } else {
                 fallbackContent
                     .toolbar {
@@ -31,12 +33,12 @@ struct ArtworkPaywall: View {
         }
         .task {
             #if DEBUG
-            if subscription.usesControlledStore { return }
+            if subscription.hasControlledOffer { return }
             #endif
-            offering = try? await subscription.currentOffering()
+            offering = try? await subscription.offering(for: collection)
             loading = false
         }
-        .alert("No active artwork subscription", isPresented: $inactiveSubscription) {
+        .alert("Couldn’t verify collection access", isPresented: $unavailable) {
             Button("OK", role: .cancel) {}
         }
     }
@@ -44,13 +46,20 @@ struct ArtworkPaywall: View {
     @ViewBuilder
     private var fallbackContent: some View {
         #if DEBUG
-        if subscription.usesControlledStore {
+        if subscription.hasControlledOffer {
             VStack(spacing: 12) {
-                Button("Subscribe") { finish(active: subscription.purchaseFromControlledStore()) }
-                    .buttonStyle(.borderedProminent)
+                Button(collection == .winter ? "Buy Winter Collection" : "Buy Classic Collection") {
+                    if subscription.purchaseFromControlledStore(collection) {
+                        finish()
+                    } else {
+                        dismiss()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
                 Button("Restore purchases") {
                     Task {
-                        finish(active: (try? await subscription.restorePurchases()) == true)
+                        _ = try? await subscription.restorePurchases()
+                        finish()
                     }
                 }
             }
@@ -65,19 +74,24 @@ struct ArtworkPaywall: View {
     @ViewBuilder
     private var offeringStatus: some View {
         if loading {
-            ProgressView("Loading subscription")
+            ProgressView("Loading collection")
         } else {
             ContentUnavailableView(
-                "Subscription unavailable",
+                "Collection unavailable",
                 systemImage: "lock",
                 description: Text("Try again later. The free artwork and timer are still available.")
             )
         }
     }
 
-    private func finish(active: Bool) {
-        guard active else {
-            inactiveSubscription = true
+    private func receive(_ customer: CustomerInfo) {
+        subscription.receive(customer)
+        finish()
+    }
+
+    private func finish() {
+        guard subscription.access.owned.contains(collection) else {
+            unavailable = true
             return
         }
         unlocked()

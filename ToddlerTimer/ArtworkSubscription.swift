@@ -22,8 +22,6 @@ struct ArtworkAccess: Equatable {
 @MainActor
 @Observable
 final class ArtworkSubscription {
-    private static let entitlementID = "two_more_minutes_unlimited"
-
     private let purchases: Purchases?
     #if DEBUG
     private let controlledStore: ControlledArtworkStore?
@@ -63,7 +61,9 @@ final class ArtworkSubscription {
     }
 
     #if DEBUG
-    var usesControlledStore: Bool { controlledStore != nil }
+    var hasControlledOffer: Bool {
+        controlledStore != nil && !ProcessInfo.processInfo.arguments.contains("-UITestUnavailableArtworkOffer")
+    }
 
     var canSimulateExpiry: Bool {
         controlledStore != nil && access.owned.contains(.classic)
@@ -75,9 +75,12 @@ final class ArtworkSubscription {
         record(.free, at: Date())
     }
 
-    func purchaseFromControlledStore() -> Bool {
-        guard let controlledStore else { return false }
-        return record(controlledStore.purchase(access: access), at: Date())
+    func purchaseFromControlledStore(_ collection: ArtworkCollection) -> Bool {
+        guard let controlledStore, let purchased = controlledStore.purchase(collection, access: access) else {
+            return false
+        }
+        record(purchased, at: Date())
+        return true
     }
     #endif
 
@@ -119,10 +122,12 @@ final class ArtworkSubscription {
         return receive(customer)
     }
 
-    func currentOffering() async throws -> Offering? {
-        guard let purchases else { return nil }
-        let offering = try await purchases.offerings().current
-        guard let offering, offering.hasPaywall, offering.annual != nil, offering.monthly != nil else {
+    func offering(for collection: ArtworkCollection) async throws -> Offering? {
+        guard let purchases, let identifier = collection.storeIdentifier,
+              let offering = try await purchases.offerings()[identifier],
+              offering.hasPaywall, offering.availablePackages.count == 1,
+              let product = offering.lifetime?.storeProduct,
+              product.productIdentifier == identifier, product.productType == .nonConsumable else {
             return nil
         }
         return offering
@@ -130,7 +135,7 @@ final class ArtworkSubscription {
 
     @discardableResult
     func receive(_ customer: CustomerInfo) -> Bool {
-        let entitlement = customer.entitlements[Self.entitlementID]
+        let entitlement = ArtworkCollection.classic.storeIdentifier.flatMap { customer.entitlements[$0] }
         let receivedAccess: ArtworkAccess = entitlement?.isActive == true ? ArtworkAccess(owned: [.classic]) : .free
         return record(receivedAccess, at: customer.requestDate, expirationDate: entitlement?.expirationDate)
     }
@@ -163,8 +168,9 @@ private struct ControlledArtworkStore {
         }))
     }
 
-    func purchase(access: ArtworkAccess) -> ArtworkAccess {
-        ArtworkAccess(owned: access.owned.union([.classic]))
+    func purchase(_ collection: ArtworkCollection, access: ArtworkAccess) -> ArtworkAccess? {
+        if ProcessInfo.processInfo.arguments.contains("-UITestCancelArtworkPurchase") { return nil }
+        return ArtworkAccess(owned: access.owned.union([collection]))
     }
 
     func restore() -> ArtworkAccess {
