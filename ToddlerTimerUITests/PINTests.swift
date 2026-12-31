@@ -52,7 +52,10 @@ final class PINTests: XCTestCase {
     func testLeadingZeroPINOpensSettingsAndAllowsSwitchToMath() {
         openPINPrompt()
         enter("0123")
-        app.buttons["Method, PIN"].tap()
+        XCTAssertTrue(app.secureTextFields["PIN"].waitForNonExistence(timeout: 5))
+        let method = app.buttons["Method, PIN"]
+        XCTAssertTrue(method.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        method.tap()
         app.buttons["Math Question"].tap()
         app.buttons["Close"].tap()
         app.buttons["Settings"].tap()
