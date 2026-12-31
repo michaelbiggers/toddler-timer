@@ -47,10 +47,14 @@ extension View {
 }
 
 struct CaregiverCheck: View {
+    @AppStorage("gateMethod") private var method = GateMethod.math
     let onSuccess: () -> Void
     let onCancel: () -> Void
 
     var body: some View {
-        MathQuestionCheck(onSuccess: onSuccess, onCancel: onCancel)
+        switch method {
+        case .math: MathQuestionCheck(onSuccess: onSuccess, onCancel: onCancel)
+        case .pin: PINCheck(onSuccess: onSuccess, onCancel: onCancel)
+        }
     }
 }

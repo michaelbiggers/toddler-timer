@@ -42,6 +42,10 @@ struct TimerSettings: View {
                     .disabled(isWorking)
                 }
 
+                Section("Parental gate") {
+                    GateMethodPicker()
+                }
+
                 Section("About") {
                     Link(destination: URL(string: "https://michaelbiggers.com/two-more-minutes/privacy")!) {
                         Label("Privacy Policy", systemImage: "arrow.up.right.square")
