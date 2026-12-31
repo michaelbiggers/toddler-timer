@@ -54,7 +54,7 @@ These checks used Debug 1.0 (1). No release candidate was archived or verified.
 
 **iPhone TestFlight results reported by the tester.** The Classic purchase, automatic selection, access to both categories and offline cold launch passed. A fresh install recognized Classic automatically and Settings restore succeeded. On another fresh install, launching offline and reconnecting from Customize allowed a manual paywall restore. Bear became selected and Meadow stayed selected. The TestFlight build number was not recorded.
 
-**Remaining release checks.** Check the signed candidate on both form factors, including the hosted layout on the 11-inch iPad Air. Verify confirmation-sheet pricing, cancellation and a direct refund or revocation. Check a second storefront if available. Complete the App Store Connect checks above before submission.
+**Remaining release checks.** Check the signed candidate on both form factors, including the hosted layout on the 11-inch iPad Air. Verify confirmation-sheet pricing. Check a second storefront if available. Complete the App Store Connect checks above before submission.
 
 **Deferred until after launch.** Family Sharing is enabled for Classic. The owner will verify shared access with their own family after release. Shared access and its withdrawal remain unverified and do not block submission. No change to the live family group is required for release.
 
@@ -65,11 +65,17 @@ Record the release build number, revision, device, OS, storefront, observed pric
 Use a signed build with the Apple SDK key on iPhone and iPad, including the reviewed 11-inch iPad Air. Disable any local StoreKit configuration and controlled test store. Use [Sandbox Apple Accounts](https://developer.apple.com/help/app-store-connect/test-in-app-purchases/manage-sandbox-apple-account-settings) with no previous purchase for initial checks.
 
 1. Run a free timer. Verify Puppy, Fox, Orchard, Meadow and all finales are available. In Settings, Collections should show only **Restore purchases**. Check locked labels with VoiceOver.
-2. Tap Bear. Compare the hosted offer and Apple confirmation sheet. Verify US $4.99 once, then repeat in a second storefront with its localized price. Check text wrapping, price, close and restore controls on both device sizes. Close the paywall, then reopen and cancel Apple's sheet. Confirm neither action changes the setup or grants access.
+2. Tap Bear. Compare the hosted offer and Apple confirmation sheet. Verify US $4.99 once, then repeat in a second storefront with its localized price. Check text wrapping, price, close and restore controls on both device sizes. Close the paywall and confirm the setup and access stay unchanged.
 3. Buy from Bear. Verify immediate selection, unchanged background, all 14 additional characters and three additional backgrounds unlocked, and Classic in Settings. Repeat from Sunset with a clean buyer and check that the character stays selected.
 4. Save paid artwork, quit, disable networking and relaunch. Start immediately and check both selections. Reconnect and confirm continued access on a later cold launch.
 5. Reinstall using the buyer's account. Record automatic recognition separately. If locked, restore from Bear and verify acknowledgement, selection and access to both categories. Repeat on a fresh install from Settings, preserving the current setup. If automatic recognition prevents a manual path, record that limitation.
-6. With a sandbox buyer, request a refund through the sandbox controls. Once the refund is confirmed, relaunch online and check that Classic disappears and unavailable selections fall back to the free defaults. Record any propagation delay.
+
+## Deferred sandbox checks
+
+The owner deferred both checks. Neither has been verified in the Apple sandbox, and neither blocks submission.
+
+- Cancel Apple’s purchase sheet for a new buyer. Verify that the paywall dismisses, the setup stays unchanged and Classic remains locked.
+- Use a sandbox build with [Apple’s refund request sheet](https://developer.apple.com/documentation/storekit/testing-refund-requests) to request a refund for Classic. Once the refund is confirmed, relaunch online and check that Classic disappears and unavailable selections fall back to the free defaults. Record any propagation delay.
 
 ## Family Sharing follow-up after launch
 
