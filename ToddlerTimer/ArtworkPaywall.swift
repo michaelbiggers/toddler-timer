@@ -4,19 +4,25 @@ import SwiftUI
 
 struct ArtworkPaywall: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(ArtworkSubscription.self) private var subscription
+    @Environment(ArtworkStore.self) private var artworkStore
     @State private var offering: Offering?
     @State private var loading = true
-    @State private var inactiveSubscription = false
+    @State private var unavailable = false
 
+    let collection: ArtworkCollection
     let unlocked: () -> Void
+    let restored: (RestoreResult) -> Void
 
     var body: some View {
         NavigationStack {
             if let offering {
                 PaywallView(offering: offering)
-                    .onPurchaseCompleted { customer in finish(active: subscription.receive(customer)) }
-                    .onRestoreCompleted { customer in finish(active: subscription.receive(customer)) }
+                    .onPurchaseCompleted { customer in receive(customer) }
+                    .onPurchaseCancelled { dismiss() }
+                    .onRestoreCompleted { customer in
+                        finishRestore(artworkStore.receive(customer))
+                    }
+                    .onRestoreFailure { _ in finishRestore(.failed) }
             } else {
                 fallbackContent
                     .font(.fredokaRegular)
@@ -32,12 +38,12 @@ struct ArtworkPaywall: View {
         }
         .task {
             #if DEBUG
-            if subscription.usesControlledStore { return }
+            if artworkStore.hasControlledOffer { return }
             #endif
-            offering = try? await subscription.currentOffering()
+            offering = try? await artworkStore.offering(for: collection)
             loading = false
         }
-        .alert("No active artwork subscription", isPresented: $inactiveSubscription) {
+        .alert("Couldn’t verify collection access", isPresented: $unavailable) {
             Button("OK", role: .cancel) {}
         }
     }
@@ -45,13 +51,19 @@ struct ArtworkPaywall: View {
     @ViewBuilder
     private var fallbackContent: some View {
         #if DEBUG
-        if subscription.usesControlledStore {
+        if artworkStore.hasControlledOffer {
             VStack(spacing: 12) {
-                Button("Subscribe") { finish(active: subscription.purchaseFromControlledStore()) }
-                    .buttonStyle(.borderedProminent)
+                Button("Buy \(collection.name)") {
+                    if artworkStore.purchaseFromControlledStore(collection) {
+                        finish()
+                    } else {
+                        dismiss()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
                 Button("Restore purchases") {
                     Task {
-                        finish(active: (try? await subscription.restorePurchases()) == true)
+                        finishRestore(await artworkStore.restorePurchases())
                     }
                 }
             }
@@ -67,12 +79,12 @@ struct ArtworkPaywall: View {
     private var offeringStatus: some View {
         if loading {
             ProgressView {
-                Text("Loading subscription").font(.fredokaRegular)
+                Text("Loading collection").font(.fredokaRegular)
             }
         } else {
             ContentUnavailableView {
                 Label {
-                    Text("Subscription unavailable")
+                    Text("Collection unavailable")
                         .font(.fredokaRegular(size: 22, relativeTo: .title2))
                 } icon: {
                     Image(systemName: "lock")
@@ -84,9 +96,22 @@ struct ArtworkPaywall: View {
         }
     }
 
-    private func finish(active: Bool) {
-        guard active else {
-            inactiveSubscription = true
+    private func receive(_ customer: CustomerInfo) {
+        artworkStore.receive(customer)
+        finish()
+    }
+
+    private func finishRestore(_ result: RestoreResult) {
+        if case .completed(let access) = result, access.owned.contains(collection) {
+            unlocked()
+        }
+        restored(result)
+        dismiss()
+    }
+
+    private func finish() {
+        guard artworkStore.access.owned.contains(collection) else {
+            unavailable = true
             return
         }
         unlocked()

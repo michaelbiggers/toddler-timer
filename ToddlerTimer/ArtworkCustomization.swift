@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct ArtworkCustomization: View {
-    @Environment(ArtworkSubscription.self) private var subscription
+    @Environment(ArtworkStore.self) private var artworkStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State var category: Category
     @State private var requestedArtwork: Artwork?
+    @State private var restoreResult: RestoreResult?
+    @State private var showingRestoreResult = false
 
     enum Category: String, CaseIterable, Identifiable {
         case image = "Character"
@@ -48,10 +50,19 @@ struct ArtworkCustomization: View {
                 }
             }
         }
-        .sheet(item: $requestedArtwork) { artwork in
-            ArtworkPaywall {
-                selection.select(artwork, access: subscription.access)
+        .sheet(item: $requestedArtwork, onDismiss: {
+            showingRestoreResult = restoreResult != nil
+        }) { artwork in
+            ArtworkPaywall(collection: artwork.collection) {
+                selection.select(artwork, access: artworkStore.access)
+            } restored: { result in
+                restoreResult = result
             }
+        }
+        .alert("Collections", isPresented: $showingRestoreResult, presenting: restoreResult) { _ in
+            Button("OK", role: .cancel) { restoreResult = nil }
+        } message: { result in
+            Text(result.message)
         }
     }
 
@@ -70,11 +81,11 @@ struct ArtworkCustomization: View {
             ForEach(ArtworkCatalog.choices(for: kind)) { artwork in
                 ArtworkTile(
                     artwork: artwork,
-                    isSelected: selection.selected(for: kind, access: subscription.access) == artwork,
-                    isLocked: !subscription.access.permits(artwork)
+                    isSelected: selection.selected(for: kind, access: artworkStore.access) == artwork,
+                    isLocked: !artworkStore.access.permits(artwork)
                 ) {
-                    if subscription.access.permits(artwork) {
-                        selection.select(artwork, access: subscription.access)
+                    if artworkStore.access.permits(artwork) {
+                        selection.select(artwork, access: artworkStore.access)
                     } else {
                         requestedArtwork = artwork
                     }

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 struct TimerScreen: View {
-    @Environment(ArtworkSubscription.self) private var subscription
+    @Environment(ArtworkStore.self) private var artworkStore
     @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("showHours") private var showHours = false
     @AppStorage("configuredDuration") private var configuredDuration = 120
@@ -34,8 +34,8 @@ struct TimerScreen: View {
 
     var body: some View {
         let sample = session.sample(at: sampledAt)
-        let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
-        let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
+        let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: artworkStore.access)
+        let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: artworkStore.access)
         let portrait = TimerPortrait(image: image, sample: sample)
         TimerLayout(countingDown: sample.phase.allowsSkipping) {
             if sample.phase == .ready {
@@ -59,7 +59,7 @@ struct TimerScreen: View {
                     }
                     ArtworkSetupActions(
                         customize: { customization = .image },
-                        shuffle: { artwork.shuffle(access: subscription.access) }
+                        shuffle: { artwork.shuffle(access: artworkStore.access) }
                     )
                 }
             } else {
@@ -112,9 +112,9 @@ struct TimerScreen: View {
                 configuredDuration %= 3_600
             }
         }
-        .onChange(of: subscription.access, initial: true) {
+        .onChange(of: artworkStore.access, initial: true) {
             if session.phase == .ready {
-                artwork.replaceUnavailable(access: subscription.access)
+                artwork.replaceUnavailable(access: artworkStore.access)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
@@ -136,8 +136,17 @@ struct TimerScreen: View {
         }
         #if DEBUG
         .overlay(alignment: .topTrailing) {
-            if subscription.canSimulateExpiry {
-                Button("Expire artwork access", action: subscription.simulateExpiry)
+            if artworkStore.pendingCollection != nil {
+                VStack {
+                    Button("Stale approval") { artworkStore.simulateApproval(stale: true) }
+                    Button("Offline approval") { artworkStore.simulateApproval(offline: true) }
+                    Button("Approve purchase") { artworkStore.simulateApproval() }
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if artworkStore.pendingRefresh != nil {
+                Button("Finish store refresh", action: artworkStore.finishControlledRefresh)
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -209,14 +218,14 @@ struct TimerScreen: View {
     }
 
     private func start() {
-        let replacedArtwork = artwork.replaceUnavailable(access: subscription.access)
+        let replacedArtwork = artwork.replaceUnavailable(access: artworkStore.access)
         if session.phase == .finished && replacedArtwork {
             stop()
             return
         }
         sessionArtwork = (
-            artwork.selected(for: .image, access: subscription.access),
-            artwork.selected(for: .background, access: subscription.access)
+            artwork.selected(for: .image, access: artworkStore.access),
+            artwork.selected(for: .background, access: artworkStore.access)
         )
         let instant = readTime()
         session.start(duration: configuredDuration, at: instant)
@@ -249,7 +258,7 @@ struct TimerScreen: View {
         session.stop(playFinale: playFinaleOnStop)
         if session.phase == .ready {
             sessionArtwork = nil
-            artwork.replaceUnavailable(access: subscription.access)
+            artwork.replaceUnavailable(access: artworkStore.access)
         }
         refresh(at: readTime())
     }

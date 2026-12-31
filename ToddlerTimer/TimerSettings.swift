@@ -10,8 +10,8 @@ struct TimerSettings: View {
     @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
     @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
-    @Environment(ArtworkSubscription.self) private var subscription
-    @State private var subscriptionStatus: String?
+    @Environment(ArtworkStore.self) private var artworkStore
+    @State private var restoreResult: RestoreResult?
     @State private var isWorking = false
     @Environment(\.dismiss) private var dismiss
 
@@ -28,24 +28,19 @@ struct TimerSettings: View {
                     .pickerStyle(.menu)
                     Toggle("Reduce Finale Motion", isOn: $reduceFinaleMotion)
                 }
-                Section("Subscription") {
+                Section("Collections") {
+                    ForEach(artworkStore.access.collectionNames, id: \.self) { name in
+                        Text(name)
+                    }
                     Button("Restore purchases") {
-                        performSubscriptionAction {
-                            subscriptionStatus = try await subscription.restorePurchases()
-                                ? String(localized: "Subscriber artwork restored.")
-                                : String(localized: "No active subscription found.")
+                        isWorking = true
+                        Task {
+                            restoreResult = await artworkStore.restorePurchases()
+                            isWorking = false
                         }
                     }
-                    Button("Manage subscription") {
-                        performSubscriptionAction {
-                            try await subscription.manageSubscription()
-                        }
-                    }
-                    if !subscription.isConfigured {
-                        Text("Subscriptions are currently unavailable.")
-                    }
+                    .disabled(isWorking)
                 }
-                .disabled(isWorking || !subscription.isConfigured)
 
                 Section("About") {
                     Link(destination: URL(string: "https://michaelbiggers.com/two-more-minutes/privacy")!) {
@@ -54,13 +49,13 @@ struct TimerSettings: View {
                 }
             }
             .font(.fredokaRegular)
-            .alert("Subscription", isPresented: Binding(
-                get: { subscriptionStatus != nil },
-                set: { if !$0 { subscriptionStatus = nil } }
+            .alert("Collections", isPresented: Binding(
+                get: { restoreResult != nil },
+                set: { if !$0 { restoreResult = nil } }
             )) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(subscriptionStatus ?? "")
+                Text(restoreResult?.message ?? "")
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -82,18 +77,6 @@ struct TimerSettings: View {
             Text(help)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    private func performSubscriptionAction(_ action: @escaping @MainActor () async throws -> Void) {
-        isWorking = true
-        Task {
-            defer { isWorking = false }
-            do {
-                try await action()
-            } catch {
-                subscriptionStatus = String(localized: "Couldn’t complete the subscription request. Try again.")
-            }
         }
     }
 }

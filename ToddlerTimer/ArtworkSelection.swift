@@ -2,6 +2,34 @@ import Foundation
 import Observation
 import UIKit
 
+enum ArtworkCollection: String, CaseIterable {
+    case starter
+    case classic
+    #if DEBUG
+    case winter
+    #endif
+
+    var name: String {
+        switch self {
+        case .starter: String(localized: "Starter Collection")
+        case .classic: String(localized: "Classic Collection")
+        #if DEBUG
+        case .winter: "Winter Collection"
+        #endif
+        }
+    }
+
+    var storeIdentifier: String? {
+        switch self {
+        case .starter: nil
+        case .classic: "classic_collection"
+        #if DEBUG
+        case .winter: nil
+        #endif
+        }
+    }
+}
+
 struct Artwork: Identifiable, Equatable {
     enum Kind: String, CaseIterable, Identifiable {
         case image = "Image"
@@ -11,8 +39,8 @@ struct Artwork: Identifiable, Equatable {
 
         var starter: Artwork {
             switch self {
-            case .image: Artwork(asset: "Puppy", name: "Puppy", kind: self)
-            case .background: Artwork(asset: "Orchard", name: "Orchard", kind: self)
+            case .image: Artwork(asset: "Puppy", name: "Puppy", kind: self, collection: .starter)
+            case .background: Artwork(asset: "Orchard", name: "Orchard", kind: self, collection: .starter)
             }
         }
 
@@ -28,41 +56,45 @@ struct Artwork: Identifiable, Equatable {
     let name: String
     let kind: Kind
 
-    var id: String { asset }
-    let requiresSubscription: Bool
+    let collection: ArtworkCollection
 
-    init(asset: String, name: String, kind: Kind, requiresSubscription: Bool = false) {
-        self.asset = asset
-        self.name = name
-        self.kind = kind
-        self.requiresSubscription = requiresSubscription
-    }
+    var id: String { asset }
 }
 
 @MainActor
 enum ArtworkCatalog {
+    private static var winterArtwork: ArtworkCollection {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-UITestArtworkStore"), arguments.contains("-UITestSecondCollection") {
+            return .winter
+        }
+        #endif
+        return .classic
+    }
+
     private static let artwork = [
         Artwork.Kind.image.starter,
-        Artwork(asset: "Fox", name: "Fox", kind: .image),
-        Artwork(asset: "Bear", name: "Bear", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Bunny", name: "Bunny", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Kitten", name: "Kitten", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Airplane", name: "Airplane", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Apple", name: "Apple", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Cow", name: "Cow", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Excavator", name: "Excavator", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Flashlight", name: "Flashlight", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Goldfish", name: "Goldfish", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Octopus", name: "Octopus", kind: .image, requiresSubscription: true),
-        Artwork(asset: "RedLight", name: "Red Light", kind: .image, requiresSubscription: true),
-        Artwork(asset: "RocketShip", name: "Rocket Ship", kind: .image, requiresSubscription: true),
-        Artwork(asset: "Strawberry", name: "Strawberry", kind: .image, requiresSubscription: true),
-        Artwork(asset: "TrashTruck", name: "Trash Truck", kind: .image, requiresSubscription: true),
+        Artwork(asset: "Fox", name: "Fox", kind: .image, collection: .starter),
+        Artwork(asset: "Bear", name: "Bear", kind: .image, collection: .classic),
+        Artwork(asset: "Bunny", name: "Bunny", kind: .image, collection: winterArtwork),
+        Artwork(asset: "Kitten", name: "Kitten", kind: .image, collection: .classic),
+        Artwork(asset: "Airplane", name: "Airplane", kind: .image, collection: .classic),
+        Artwork(asset: "Apple", name: "Apple", kind: .image, collection: .classic),
+        Artwork(asset: "Cow", name: "Cow", kind: .image, collection: .classic),
+        Artwork(asset: "Excavator", name: "Excavator", kind: .image, collection: .classic),
+        Artwork(asset: "Flashlight", name: "Flashlight", kind: .image, collection: .classic),
+        Artwork(asset: "Goldfish", name: "Goldfish", kind: .image, collection: .classic),
+        Artwork(asset: "Octopus", name: "Octopus", kind: .image, collection: .classic),
+        Artwork(asset: "RedLight", name: "Red Light", kind: .image, collection: .classic),
+        Artwork(asset: "RocketShip", name: "Rocket Ship", kind: .image, collection: .classic),
+        Artwork(asset: "Strawberry", name: "Strawberry", kind: .image, collection: .classic),
+        Artwork(asset: "TrashTruck", name: "Trash Truck", kind: .image, collection: .classic),
         Artwork.Kind.background.starter,
-        Artwork(asset: "Meadow", name: "Meadow", kind: .background),
-        Artwork(asset: "Sunset", name: "Sunset", kind: .background, requiresSubscription: true),
-        Artwork(asset: "Beach", name: "Beach", kind: .background, requiresSubscription: true),
-        Artwork(asset: "SnowyWoods", name: "Snowy Woods", kind: .background, requiresSubscription: true)
+        Artwork(asset: "Meadow", name: "Meadow", kind: .background, collection: .starter),
+        Artwork(asset: "Sunset", name: "Sunset", kind: .background, collection: .classic),
+        Artwork(asset: "Beach", name: "Beach", kind: .background, collection: .classic),
+        Artwork(asset: "SnowyWoods", name: "Snowy Woods", kind: .background, collection: winterArtwork)
     ].filter { UIImage(named: $0.asset) != nil }
 
     static func choices(for kind: Artwork.Kind) -> [Artwork] {
@@ -102,7 +134,6 @@ final class ArtworkSelection {
 
     @discardableResult
     func replaceUnavailable(access: ArtworkAccess) -> Bool {
-        guard access == .free else { return false }
         let unavailable = [image, background].filter { !access.permits($0) }
         for artwork in unavailable {
             select(artwork.kind.starter, access: access)
@@ -121,7 +152,7 @@ final class ArtworkSelection {
         let alternatives = pairs.filter { $0.image != image || $0.background != background }
 
         #if DEBUG
-        let useLastPair = ProcessInfo.processInfo.arguments.contains("-UITestArtworkSubscription")
+        let useLastPair = ProcessInfo.processInfo.arguments.contains("-UITestArtworkStore")
         let chosenPair = useLastPair ? alternatives.last : alternatives.randomElement()
         #else
         let chosenPair = alternatives.randomElement()

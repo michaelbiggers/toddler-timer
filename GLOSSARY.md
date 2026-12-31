@@ -37,3 +37,13 @@ A single confirmation for the protected action that opened the **parental gate**
 
 **Check method**:
 The family’s chosen way to complete a **caregiver check** across protected actions.
+
+**Collection**:
+A named group of built-in **characters** and backgrounds. Each built-in **character** or background belongs to exactly one **collection**.
+_Avoid_: Pack, bundle
+
+**Starter Collection**:
+The free **collection** available to every family.
+
+**Classic Collection**:
+The first paid **collection** offered in Toddler Timer.
