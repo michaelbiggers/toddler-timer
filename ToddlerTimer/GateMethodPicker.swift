@@ -5,13 +5,14 @@ enum GateMethod: String {
 }
 
 struct GateMethodPicker: View {
+    let editGate: (@escaping () -> Void) -> Void
     @AppStorage("gateMethod") private var method = GateMethod.math
     @State private var settingPIN = false
 
     @State private var removalFailed = false
 
     var body: some View {
-        Picker("Method", selection: Binding(get: { method }, set: select)) {
+        Picker("Method", selection: Binding(get: { method }, set: { choice in editGate { select(choice) } })) {
             Text("Math Question").tag(GateMethod.math)
             Text("PIN").tag(GateMethod.pin)
         }
