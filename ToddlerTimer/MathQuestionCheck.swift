@@ -40,6 +40,7 @@ private struct MathQuestion: Equatable {
 struct MathQuestionCheck: View {
     let onSuccess: () -> Void
     let onCancel: () -> Void
+    var explanation: String?
     @State private var question: MathQuestion?
     @State private var retrying = false
     @AccessibilityFocusState private var focused: Bool
@@ -52,6 +53,7 @@ struct MathQuestionCheck: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
+                if let explanation { Text(explanation) }
                 if let question {
                     Text("\(question.left) × \(question.right) = ?")
                         .font(.largeTitle.bold())

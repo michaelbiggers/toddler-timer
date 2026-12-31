@@ -21,7 +21,10 @@ struct GateMethodPicker: View {
             Button("OK", role: .cancel) {}
         }
         .sheet(isPresented: $settingPIN) {
-            PINSetup { method = .pin }
+            PINSetup {
+                PINAttempts.shared.reset()
+                method = .pin
+            }
         }
     }
 

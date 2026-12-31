@@ -288,6 +288,7 @@ struct TimerScreen: View {
         let instant = testTime + advance
         guard instant.isFinite else { return }
         testTime = instant
+        PINAttempts.shared.testTime = PINAttempts.shared.testTime?.advanced(by: .seconds(advance))
         refresh(at: instant)
     }
     #endif

@@ -57,4 +57,44 @@ final class PINTests: XCTestCase {
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.buttons["72"].waitForExistence(timeout: 3))
     }
+
+    private func failFiveTimes() {
+        for _ in 1...4 {
+            enter("1111")
+            XCTAssertTrue(app.staticTexts["Incorrect PIN"].waitForExistence(timeout: 2))
+        }
+        app.buttons["Cancel"].tap()
+        app.buttons["Settings"].tap()
+        enter("1111")
+        XCTAssertTrue(app.staticTexts["Too many attempts. Try again in 30 seconds."].waitForExistence(timeout: 2))
+    }
+
+    func testCooldownSurvivesClosingPromptAndExpiresAfterThirtySeconds() {
+        openPINPrompt()
+        failFiveTimes()
+        app.buttons["Cancel"].tap()
+        app.advanceTestClock("29")
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Too many attempts. Try again in 1 second."].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.secureTextFields["PIN"].exists)
+        app.buttons["Cancel"].tap()
+        app.advanceTestClock("1")
+        app.buttons["Settings"].tap()
+        enter("0123")
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 4))
+    }
+
+    func testCancelResetThenRelaunchClearsCooldownAndPreservesPIN() {
+        openPINPrompt()
+        app.buttons["Reset to Math Question"].tap()
+        XCTAssertTrue(app.buttons["72"].waitForExistence(timeout: 3))
+        app.buttons["Cancel"].tap()
+        app.buttons["Settings"].tap()
+        failFiveTimes()
+        app.terminate()
+        app.launch()
+        app.buttons["Settings"].tap()
+        enter("0123")
+        XCTAssertTrue(app.buttons["Method, PIN"].waitForExistence(timeout: 4))
+    }
 }
