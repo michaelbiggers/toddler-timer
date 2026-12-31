@@ -54,17 +54,41 @@ Above the native duration pickers, show four presets labeled **10 sec**, **1 min
 - **Image.** Show illustrated subjects cropped to the portrait circle. Offer bundled illustrations only. Personal-photo import and storage are outside the release scope.
 - **Background.** Show scene-shaped thumbnails so a caregiver can judge the backdrop. Retain the current portrait when previewing a scene.
 - **Celebration.** Offer party, award, music, dance, magic, heart, and holiday emoji, with 🎀 as the default. Each tile displays just the emoji and its selection indicator. Give the emoji a VoiceOver name. Show a brief preview at the bottom of the sheet so it stays visible while the grid scrolls. At zero, drop the selected emoji from the top of the scene like rain. Stagger the drops across the width for about four seconds. Keep the panel legible and interactive, then clear the drops. Again or Done clears the effect immediately. Use this same falling animation for every celebration emoji.
-- **Shuffle.** Randomize among available built-in pictures and backgrounds in one tap. Keep duration and celebration. Apply and save the new pair immediately. The updated artwork is the feedback. Omit the shuffle notice and Undo action.
+- **Shuffle.** Choose the image and background independently across all available built-in artwork, including seasonal artwork year-round. Keep duration and celebration. Apply and save the new pair immediately. The updated artwork is the feedback. Omit the shuffle notice and Undo action.
 
 Save the configured duration in whole seconds and the selected built-in image and background identifiers in device-local preferences as soon as they change, including after Shuffle. On relaunch, restore those values before showing setup. Save the chosen celebration and reduced-motion preference alongside them. Store asset identifiers rather than image files. On first launch, use the puppy, orchard, two minutes, and 🎀. If an asset is unavailable, fall back to its starter default. A session’s remaining time is separate from the configured duration. Use original or licensed illustrations for the shipped collection.
 
-## Free starter set and subscription
+## Artwork collections
 
-The free tier includes the full timer loop, the Puppy and Fox images, the Orchard and Meadow backgrounds, and every celebration emoji, including future additions. Subscriptions ship at launch. An active subscription unlocks the full built-in image and background collection, including additions released during the subscription. The subscriber images are Bear, Bunny, Kitten, Airplane, Apple, Cow, Excavator, Flashlight, Goldfish, Octopus, Red Light, Rocket Ship, Strawberry, and Trash Truck. The subscriber backgrounds are Sunset, Beach, and Snowy Woods. Both subscription plans unlock the same collection. U.S. pricing is $0.99 per month or $5.99 per year. Neither plan offers a free trial.
+Every family gets the full timer and every finale emoji, including future additions. The Starter Collection includes Puppy, Fox, Orchard and Meadow. Keep the name “Starter Collection” internal.
 
-Mark subscriber-only choices with a lock and an accessible label. Tapping one opens a caregiver-facing RevenueCat paywall explaining what is included. Show both plans with their localized prices and renewal periods, with Annual preselected. The caregiver can switch to Monthly before subscribing. Provide Subscribe, Restore purchases, and Close actions. After a successful purchase or restore, continue with the choice that opened the sheet. Dismissing it preserves the previous selection. Keep purchase prompts in setup and customization.
+Classic Collection is the only paid collection at launch. A one-time US $4.99 purchase includes Bear, Bunny, Kitten, Airplane, Apple, Cow, Excavator, Flashlight, Goldfish, Octopus, Red Light, Rocket Ship, Strawberry and Trash Truck, plus Sunset, Beach and Snowy Woods. There is no subscription or trial.
 
-If a subscription ends during a timer, finish the session with its original artwork. Before the next run, replace any unavailable selection with a starter choice and show the change in setup. If the caregiver taps Again after losing access to the session’s artwork, return to setup so they can see the replacements before starting. Settings provides subscription management, purchase restoration, and a reduced-celebration-motion preference.
+Each built-in item belongs to one collection. Families can buy collections independently and mix any available character and background. Ownership includes future additions to that collection and continues year-round even if sales end. Other collections may be sold separately. See [ADR 0001](docs/adr/0001-independent-artwork-collections.md).
+
+### Purchasing and restoring collections
+
+Keep locked artwork visible alongside available choices in the customization grid. Give each locked tile a lock and an accessible label. Tapping it opens the remotely configured RevenueCat paywall for its collection. Avoid unsolicited prompts and never interrupt a countdown. Revisit the grid when additional collections arrive.
+
+The Classic Collection paywall describes 14 additional characters and 3 additional backgrounds. Show the localized one-time price, permanent ownership, no subscription, and that additional collections may be sold separately. Provide purchase, **Restore purchases**, and close actions. After purchase, select the requested artwork and return to customization without a success screen. Dismissing the offer preserves the previous selection.
+
+Replace the Subscription section in Settings with **Collections**. Show purchased collections and **Restore purchases**. With no purchases, show only **Restore purchases**. Keep purchase entry points in the customization grid. Remove subscription management and renewal messaging.
+
+Restore all owned collections in one operation from Settings or the paywall. Acknowledge the restored collections. Only apply a pending artwork choice if its collection is now owned. Otherwise keep that tile locked and preserve the previous selection.
+
+Enable Apple Family Sharing for Classic and future paid collections. Eligible family members can use the shared artwork without purchasing it again. Show shared and directly purchased collections identically in Settings, without an ownership-source label. On a new device or reinstall, use automatically recognized access when available and offer **Restore purchases** for recovery. No app account is required.
+
+Keep the grid, free timer and previously verified collections usable indefinitely offline on the same installation. Explain an outage only when a purchase or restore is attempted. Load locally remembered ownership before resolving saved selections. Refresh access in the background once per cold launch, when iOS starts a new app process. Do not poll or explicitly refresh on each return from the background. Apply successful purchases and restores immediately. See [ADR 0002](docs/adr/0002-offline-collection-access.md).
+
+After confirmed loss of access, remove only the affected collection from Settings. Finish any active timer with its original artwork. Before the next run, replace an unavailable character with Puppy or an unavailable background with Orchard, preserving any still-available selection. If the caregiver taps Again after losing access to artwork used in the session, return to setup so they can see the replacement before starting.
+
+### Launch configuration
+
+Use a separate non-consumable product and RevenueCat entitlement per paid collection. Configure only Classic with entitlement `classic_collection`. Keep the existing monthly and annual product records and `two_more_minutes_unlimited` entitlement in their dashboards. Exclude them from the submission, active offering and app purchase flow. Remove promotional images from the old subscriptions and launch Classic without an App Store promotional image.
+
+Keep collection definitions and artwork membership in Swift and ship artwork in the app. Route each locked choice to its own collection’s paywall. Use test-only collections to verify independent access, restoration, mixing, Shuffle and loss of one collection while retaining another.
+
+Limit this release to the purchase migration, necessary interface changes, tests, documentation and submission instructions. Defer custom artwork, the parental gate, additional products, storefront redesign, trials, subscriptions, bundles and discounts.
 
 ## Timing and accessibility
 
@@ -81,7 +105,7 @@ Keep the timer readable at arm’s length. Use large labeled controls, generous 
 5. Background a running timer and return after its deadline. The app shows completion once. Repeat while paused and verify the remaining time stays fixed.
 6. Change the duration, image, and background. Quit and relaunch. Verify that all three values return. Shuffle, relaunch again, and verify that the shuffled pair returns with the same duration. With reduced motion enabled, finish a timer and verify that the still celebration and message communicate the end.
 7. Start a two-minute timer. Verify that the picture starts fully covered. At 1:30 remaining, only the upper-right quarter is visible. At 1:00, the entire right half is visible. At zero, the whole picture is visible and the celebration is silent. Replay covers it again.
-8. With free access, select Heart and finish a timer. Verify Puppy, Fox, Orchard, Meadow, and every celebration are available. Tap Bear and dismiss the offer. Confirm the previous picture remains selected. From Bear, verify Annual is preselected. Switch to Monthly, purchase, and verify Bear is selected and all subscriber artwork is available. Repeat with Annual using a separate test purchase and verify the same access. On a fresh installation with that subscription, restore from the locked Bear tile and verify Bear is selected.
+8. With free access, select Heart and finish a timer. Verify Puppy, Fox, Orchard, Meadow, and every finale are available. Tap Bear and dismiss the offer. Confirm the previous picture remains selected. From Bear, purchase Classic and verify Bear is selected and all Classic artwork is available. On a fresh installation, restore Classic from the locked Bear tile and verify Bear is selected.
 9. Rotate or resize the iPad halfway through a countdown. Verify the controls remain reachable and the reveal continues from the same position.
 10. In layout C, choose 10 sec and tap Start. Verify the initial 10, the clear interval, the five individual countdown cues, and the transition from 1 to emoji rain. Pause during a cue, then resume and verify the numeral stays synchronized with the clock.
 11. Start a two-minute timer and quit while it is running. Relaunch before its deadline. Verify Ready shows two minutes and the saved artwork. Repeat after pausing at 0:45 and after reaching Finished. Each fresh launch returns to the same setup.

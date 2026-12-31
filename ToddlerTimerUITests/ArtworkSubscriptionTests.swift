@@ -6,6 +6,57 @@ final class ArtworkSubscriptionTests: XCTestCase {
     }
 
     @MainActor
+    func testIndependentCollections() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestSecondCollection", "-UITestOwnedCollections", "winter"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        XCTAssertTrue(app.buttons["Bear, Locked"].exists)
+        XCTAssertTrue(app.buttons["Bunny"].exists)
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.images["Bunny"].exists)
+        XCTAssertTrue(app.images["Snowy Woods"].exists)
+    }
+
+    @MainActor
+    func testIndependentCollectionsShuffleAndSaveMixedArtwork() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestSecondCollection"]
+        let base = app.launchArguments
+        for (owned, image, background) in [
+            ("none", "Fox", "Meadow"),
+            ("classic", "Trash Truck", "Beach"),
+            ("classic,winter", "Trash Truck", "Snowy Woods")
+        ] {
+            app.launchArguments = base + ["-UITestOwnedCollections", owned]
+            app.launch()
+            app.buttons["Shuffle"].tap()
+            XCTAssertTrue(app.images[image].exists, owned)
+            XCTAssertTrue(app.images[background].exists, owned)
+            app.terminate()
+        }
+        app.launch()
+        XCTAssertTrue(app.images["Trash Truck"].exists)
+        XCTAssertTrue(app.images["Snowy Woods"].exists)
+        app.buttons["5 min"].tap()
+        app.buttons["Customize"].tap()
+        app.buttons["Bunny"].tap()
+        app.buttons["Background"].tap()
+        app.buttons["Sunset"].tap()
+        app.buttons["Celebration"].tap()
+        app.buttons["Heart"].tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.images["Bunny"].exists)
+        XCTAssertTrue(app.images["Sunset"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.images["Trash Truck"].exists)
+        XCTAssertTrue(app.images["Snowy Woods"].exists)
+        XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+        XCTAssertTrue(app.staticTexts["Heart selected celebration"].exists)
+    }
+
+    @MainActor
     func testDismissingTheOfferPreservesTheSelectedPicture() {
         let app = isolatedApp()
         app.launch()

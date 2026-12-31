@@ -2,13 +2,20 @@ import Foundation
 import Observation
 import RevenueCat
 
-enum ArtworkAccess: Equatable {
-    case unknown
-    case free
-    case subscribed
+struct ArtworkAccess: Equatable {
+    static let unknown = ArtworkAccess(owned: [], isKnown: false)
+    static let free = ArtworkAccess(owned: [])
+
+    let owned: Set<ArtworkCollection>
+    private let isKnown: Bool
+
+    init(owned: Set<ArtworkCollection>, isKnown: Bool = true) {
+        self.owned = owned.subtracting([.starter])
+        self.isKnown = isKnown
+    }
 
     func permits(_ artwork: Artwork) -> Bool {
-        !artwork.requiresSubscription || self == .subscribed
+        artwork.collection == .starter || owned.contains(artwork.collection)
     }
 }
 
@@ -31,9 +38,9 @@ final class ArtworkSubscription {
         controlledStore = arguments.contains("-UITestArtworkSubscription")
             ? ControlledArtworkStore(hasRestorableSubscription: arguments.contains("-UITestRestorableArtworkSubscription"))
             : nil
-        if controlledStore != nil {
+        if let controlledStore {
             purchases = nil
-            access = .free
+            access = controlledStore.initialAccess
             return
         }
         #endif
@@ -59,7 +66,7 @@ final class ArtworkSubscription {
     var usesControlledStore: Bool { controlledStore != nil }
 
     var canSimulateExpiry: Bool {
-        controlledStore != nil && access == .subscribed
+        controlledStore != nil && access.owned.contains(.classic)
             && ProcessInfo.processInfo.arguments.contains("-UITestArtworkExpiry")
     }
 
@@ -70,7 +77,7 @@ final class ArtworkSubscription {
 
     func purchaseFromControlledStore() -> Bool {
         guard let controlledStore else { return false }
-        return record(controlledStore.purchase(), at: Date())
+        return record(controlledStore.purchase(access: access), at: Date())
     }
     #endif
 
@@ -124,7 +131,7 @@ final class ArtworkSubscription {
     @discardableResult
     func receive(_ customer: CustomerInfo) -> Bool {
         let entitlement = customer.entitlements[Self.entitlementID]
-        let receivedAccess: ArtworkAccess = entitlement?.isActive == true ? .subscribed : .free
+        let receivedAccess: ArtworkAccess = entitlement?.isActive == true ? ArtworkAccess(owned: [.classic]) : .free
         return record(receivedAccess, at: customer.requestDate, expirationDate: entitlement?.expirationDate)
     }
 
@@ -137,9 +144,9 @@ final class ArtworkSubscription {
         if lastUpdate.map({ date >= $0 }) ?? true {
             lastUpdate = date
             access = receivedAccess
-            self.expirationDate = receivedAccess == .subscribed ? expirationDate : nil
+            self.expirationDate = receivedAccess.owned.contains(.classic) ? expirationDate : nil
         }
-        return receivedAccess == .subscribed && access == .subscribed
+        return receivedAccess.owned.contains(.classic) && access.owned.contains(.classic)
     }
 }
 
@@ -147,12 +154,21 @@ final class ArtworkSubscription {
 private struct ControlledArtworkStore {
     let hasRestorableSubscription: Bool
 
-    func purchase() -> ArtworkAccess {
-        .subscribed
+    var initialAccess: ArtworkAccess {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-UITestOwnedCollections"),
+              let ids = arguments.dropFirst(index + 1).first else { return .free }
+        return ArtworkAccess(owned: Set(ids.split(separator: ",").compactMap {
+            ArtworkCollection(rawValue: String($0))
+        }))
+    }
+
+    func purchase(access: ArtworkAccess) -> ArtworkAccess {
+        ArtworkAccess(owned: access.owned.union([.classic]))
     }
 
     func restore() -> ArtworkAccess {
-        hasRestorableSubscription ? .subscribed : .free
+        hasRestorableSubscription ? ArtworkAccess(owned: [.classic]) : .free
     }
 }
 #endif
