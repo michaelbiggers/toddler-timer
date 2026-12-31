@@ -15,6 +15,15 @@ struct TimerSettings: View {
     @State private var isWorking = false
     @Environment(\.dismiss) private var dismiss
 
+    @Binding private var checkWhenOpeningSettings: Bool
+    @State private var gate = ParentalGate()
+    @State private var checkedThisVisit: Bool
+
+    init(checkWhenOpeningSettings: Binding<Bool>) {
+        _checkWhenOpeningSettings = checkWhenOpeningSettings
+        _checkedThisVisit = State(initialValue: checkWhenOpeningSettings.wrappedValue)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -42,6 +51,15 @@ struct TimerSettings: View {
                     .disabled(isWorking)
                 }
 
+                Section("Parental gate") {
+                    Toggle("Check when opening Settings", isOn: Binding(
+                        get: { checkWhenOpeningSettings },
+                        set: { enabled in
+                            editGate { checkWhenOpeningSettings = enabled }
+                        }
+                    ))
+                }
+
                 Section("About") {
                     Link(destination: URL(string: "https://michaelbiggers.com/two-more-minutes/privacy")!) {
                         Label("Privacy Policy", systemImage: "arrow.up.right.square")
@@ -49,6 +67,7 @@ struct TimerSettings: View {
                 }
             }
             .font(.fredokaRegular)
+            .parentalGate(gate)
             .alert("Collections", isPresented: Binding(
                 get: { restoreResult != nil },
                 set: { if !$0 { restoreResult = nil } }
@@ -68,6 +87,13 @@ struct TimerSettings: View {
                         .font(.fredokaRegular)
                 }
             }
+        }
+    }
+
+    private func editGate(_ action: @escaping () -> Void) {
+        gate.request(requiresCheck: !checkedThisVisit) {
+            checkedThisVisit = true
+            action()
         }
     }
 

@@ -15,6 +15,7 @@ struct TimerScreen: View {
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
     @State private var customization: ArtworkCustomization.Category?
     @State private var gate = ParentalGate()
+    @AppStorage("checkWhenOpeningSettings") private var checkWhenOpeningSettings = true
     @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
@@ -86,7 +87,7 @@ struct TimerScreen: View {
         .overlay(alignment: .topTrailing) {
             if sample.phase == .ready {
                 Button {
-                    gate.request(requiresCheck: true) { showingSettings = true }
+                    gate.request(requiresCheck: checkWhenOpeningSettings) { showingSettings = true }
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                         .labelStyle(.iconOnly)
@@ -107,7 +108,7 @@ struct TimerScreen: View {
         }
         .parentalGate(gate)
         .sheet(isPresented: $showingSettings) {
-            TimerSettings()
+            TimerSettings(checkWhenOpeningSettings: $checkWhenOpeningSettings)
         }
         .onChange(of: showHours, initial: true) {
             if !showHours && configuredDuration >= 3_600 {
