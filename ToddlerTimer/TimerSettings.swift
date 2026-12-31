@@ -52,6 +52,7 @@ struct TimerSettings: View {
                 }
 
                 Section("Parental gate") {
+                    GateMethodPicker(editGate: editGate)
                     Toggle("Check when opening Settings", isOn: Binding(
                         get: { checkWhenOpeningSettings },
                         set: { enabled in

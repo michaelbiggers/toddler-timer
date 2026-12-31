@@ -50,7 +50,14 @@ struct CaregiverCheck: View {
     let onSuccess: () -> Void
     let onCancel: () -> Void
 
+    @AppStorage("gateMethod") private var method = GateMethod.math
+
     var body: some View {
-        MathQuestionCheck(onSuccess: onSuccess, onCancel: onCancel)
+        switch method {
+        case .math:
+            MathQuestionCheck(onSuccess: onSuccess, onCancel: onCancel)
+        case .deviceUnlock:
+            DeviceUnlockCheck(onSuccess: onSuccess, onCancel: onCancel)
+        }
     }
 }
