@@ -1,3 +1,9 @@
+## Changes to main
+
+Every change to `main` must go through a GitHub pull request, including documentation, release fixes and small edits. Work on a separate branch, push that branch and open a PR targeting `main`. Never commit directly to `main`, push any ref to remote `main` or bypass the repository ruleset.
+
+When asked to merge, merge through GitHub. If the PR is blocked, resolve the blocker or report it. After merging, update local `main` by fast-forwarding from `origin/main`.
+
 ## Agent skills
 
 ### Issue tracker
