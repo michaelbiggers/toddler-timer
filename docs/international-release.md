@@ -1,5 +1,7 @@
 # International release for Two More Minutes
 
+> **Historical snapshot.** This research describes an earlier build that offered subscriptions. See the [current purchase guide](revenuecat.md) for the one-time Classic Collection purchase.
+
 Research current as of December 5, 2026. Scope is the iPhone and iPad app distributed through Apple's App Store, with Apple In-App Purchase. Two More Minutes is designed and marketed for parents and caregivers. A caregiver sets the visual timer and can hand the screen to a child to watch the countdown. This review used the [design](../DESIGN.md), [GitHub issue #1](https://github.com/michaelbiggers/toddler-timer/issues/1), and the current working-tree source.
 
 ## Recommendation

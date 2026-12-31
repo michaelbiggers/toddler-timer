@@ -1,5 +1,7 @@
 # Two More Minutes privacy research
 
+> **Historical snapshot.** This research describes an earlier build that offered subscriptions. See the [current purchase guide](revenuecat.md) for the one-time Classic Collection purchase.
+
 Reviewed December 6, 2026 for the caregiver-facing iPhone and iPad app. The subscription findings apply to a build with the RevenueCat public Apple SDK key configured. The checked-in Swift package lock pins version 5.107.0. This is a source review, without a production-device traffic capture. [Package lock](../ToddlerTimer.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) · [Build configuration](revenuecat.md)
 
 ## Data flows
