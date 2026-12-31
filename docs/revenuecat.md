@@ -16,31 +16,24 @@ Set `TODDLER_TIMER_REVENUECAT_API_KEY` to the matching **public Apple SDK key** 
 
 ## App Store Connect
 
-1. In Two More Minutes, look up the product ID before creating anything. Create **Classic Collection** under In-App Purchases as a non-consumable. Use the US $4.99 price point, review Apple's localized prices and confirm availability in the app's storefronts. Use “Unlock 14 more characters and 3 backgrounds forever.” for the English description.
-2. Confirm the bundle ID and product ID with the account owner before enabling Family Sharing. **Apple makes this irreversible.** Record the enabled setting.
-3. Remove the promotional images from both legacy subscriptions. Keep their product records. Leave Classic's promotional image empty. Supply a separate review screenshot showing the actual purchase flow.
-4. Attach only Classic to the replacement 1.0 submission. Check the submission summary for leftover subscription items.
+1. In Two More Minutes → In-App Purchases, verify the existing **Classic Collection** product against the table above. Confirm the English description reads “Add 14 characters and 3 backgrounds to your timer.” Check Family Sharing is enabled. Apple makes this setting irreversible.
+2. Check availability and localized prices for every planned storefront. Only the US was explicitly configured. Verify a second storefront is available before testing its localized price.
+3. Replace the blank **review screenshot** with a capture of the hosted purchase flow on the release candidate. This is separate from the **promotional image**. Leave Classic's promotional image empty. Remove the promotional images from both old subscriptions and keep their product records.
+4. Attach only Classic to the replacement 1.0 submission. Check the submission summary for leftover subscription items. See the [draft review notes](app-review.md).
 
 ## RevenueCat and hosted paywall
 
-1. Check the existing Apple integration and import the Apple product, or match it to the existing RevenueCat product by store identifier. Verify the app and non-consumable type. Attach only this product to the Classic entitlement and the Classic offering's Lifetime package. Verify both links separately.
-2. Attach a hosted paywall to that offering. Select Lifetime by default. Use the [localized package price](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/variables) on the purchase button. Suggested copy follows.
-
-   > **Classic Collection**
-   >
-   > Add 14 characters and 3 backgrounds. Pay once and keep Classic forever, including future additions to this collection. No subscription. Other collections may be sold separately.
-   >
-   > **Buy Classic for {{ product.price }}**
-
-   Assign the purchase action to the button, the restore action to **Restore purchases** and the dismiss action to an accessible close button. Link Privacy to the [app privacy policy](https://michaelbiggers.com/two-more-minutes/privacy). Omit trials, renewal terms and unshipped features.
-3. Preview the selected package, price and all actions on phone and tablet. After approval, publish the paywall and make Classic current. Check that no targeting rule or experiment still serves the old offer. Retain the historical offering, products and `two_more_minutes_unlimited` entitlement outside the launch flow.
+1. Compare the product, entitlement and Lifetime package with the verified IDs below. Confirm the offering contains only Classic and that the hosted paywall uses that package.
+2. Check the [hosted draft](https://app.revenuecat.com/projects/fb5a3207/paywalls/pw22d035b2babc4138/builder) on phone and tablet. Verify the offer describes 14 additional characters and three backgrounds, permanent access, no subscription and the possibility of separately sold collections. Check purchase, **Restore purchases**, close and the [privacy policy](https://michaelbiggers.com/two-more-minutes/privacy).
+3. After approval, publish the paywall and make Classic current. Check that no targeting rule or experiment still serves the old offer. Retain the historical offering, products and `two_more_minutes_unlimited` entitlement outside the launch flow.
 4. Confirm [restore behavior](https://www.revenuecat.com/docs/projects/restore-behavior) supports anonymous users reinstalling with the same Apple account. Verify with the walkthrough below.
 
 ## Verification record
 
 - **2026-12-30, before migration** — RevenueCat CLI confirmed the project, App Store app and bundle ID above. The current offering was `default` (`ofrng7a05325de7`) with `$rc_monthly`, `$rc_annual` and Main Paywall (`pw961afda5c4224129`). Apple products were `unlimited_month`, `unlimited_annual` and inactive `unlimited_monthly`. The only entitlement was `two_more_minutes_unlimited`. No Classic product was present.
-- **App Store Connect** — Pending authenticated verification of Apple product, pricing, sharing, promotional images and submission contents.
-- **2026-12-30, RevenueCat mapping** — The CLI returned non-consumable `prod9b491e57b9` for `classic_collection` in the App Store app. Entitlement `entl64bd08614f` lists only that product. Offering `ofrngc09b52ce66` contains only Lifetime package `pkge5ed2df1e24`, which lists the same product. This verifies RevenueCat's mapping only. Classic was not current. Paywall preview, publication and activation remain pending.
+- **App Store Connect** — RevenueCat’s App Store sync reported `applied` for one new product, `classic_collection`, with US availability, US $4.99, English metadata, review notes and approved Family Sharing enabled. The sync used a blank review screenshot as a fallback. Its replacement, legacy promotional image removal and submission checks remain pending.
+- **2026-12-30, RevenueCat mapping** — The CLI returned non-consumable `prod9b491e57b9` for `classic_collection` in the App Store app. Entitlement `entl64bd08614f` lists only that product. Offering `ofrngc09b52ce66` contains only Lifetime package `pkge5ed2df1e24`, which lists the same product. Classic was not current.
+- **Hosted draft** — Preview and configuration checks confirmed purchase, restore and dismiss actions. Both price fields use the [localized price variable](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/variables) `{{ product.price }}`. The preview showed a sample $119.99. Verify US $4.99 against Apple's sheet in sandbox. Approval, publication and activation remain pending.
 - **Apple sandbox** — Pending. Record the release build number, revision, device, OS, storefront, observed prices and results per step in #55. Keep account details and credentials out of screenshots. Track simulator regressions separately.
 
 ## Apple sandbox walkthrough (#55)
