@@ -116,7 +116,7 @@ final class PictureRevealTests: XCTestCase {
         app.configureTestClock(steps: ["0.899", "0.002", "0.599", "1", "0.5"])
         app.launch()
         app.buttons["10 sec"].tap()
-        app.pickerWheels.element(boundBy: 2).adjust(toPickerWheelValue: "5")
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: "5")
         app.buttons["Start"].tap()
 
         let held = try cueBrightness(in: app)
@@ -225,7 +225,7 @@ final class PictureRevealTests: XCTestCase {
 
     @MainActor
     private func cueBrightness(in app: XCUIApplication) throws -> Int {
-        let portrait = app.images["Puppy"].frame
+        let portrait = app.portrait.frame
         let screenshot = try Screenshot(XCUIScreen.main.screenshot(), appFrame: app.frame)
         let columns = stride(from: 0.35, through: 0.48, by: 0.01)
         let rows = stride(from: 0.35, through: 0.65, by: 0.01)
@@ -247,7 +247,7 @@ final class PictureRevealTests: XCTestCase {
         var stableSamples = 0
         while Date() < deadline {
             let screen = app.frame
-            let portrait = app.images["Puppy"].frame
+            let portrait = app.portrait.frame
             if screen.width > screen.height, portrait.width > 0,
                abs(portrait.width - portrait.height) < 1, portrait == previousPortrait {
                 stableSamples += 1
@@ -272,7 +272,7 @@ final class PictureRevealTests: XCTestCase {
 
     @MainActor
     private func scene(in app: XCUIApplication) throws -> Scene {
-        let portrait = app.images["Puppy"].frame
+        let portrait = app.portrait.frame
         XCTAssertGreaterThan(portrait.width, 0)
         XCTAssertEqual(portrait.width, portrait.height, accuracy: 1)
         let screenshot = try Screenshot(XCUIScreen.main.screenshot(), appFrame: app.frame)

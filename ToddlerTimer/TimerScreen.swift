@@ -2,19 +2,22 @@ import SwiftUI
 import UIKit
 
 struct TimerScreen: View {
-    @Environment(ArtworkSubscription.self) private var subscription
+    @Environment(ArtworkStore.self) private var artworkStore
+    @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
+    @AppStorage("showHours") private var showHours = false
     @AppStorage("configuredDuration") private var configuredDuration = 120
-    @AppStorage("selectedCelebration") private var celebration = Celebration.bow
-    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @AppStorage("selectedCelebration") private var selectedFinale = Celebration.bow
+    @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
+    @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var sessionArtwork: (image: Artwork, background: Artwork)?
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
-    @State private var showingCustomization = false
+    @State private var customization: ArtworkCustomization.Category?
     @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
-    @State private var celebrationStartedAt: TimeInterval?
+    @State private var finaleStartedAt: TimeInterval?
 
     private static let clockOrigin = ContinuousClock.now
     private let now: @MainActor () -> TimeInterval
@@ -31,17 +34,32 @@ struct TimerScreen: View {
 
     var body: some View {
         let sample = session.sample(at: sampledAt)
-        let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: subscription.access)
-        let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: subscription.access)
-        TimerLayout {
-            TimerPortrait(image: image, sample: sample)
+        let image = sessionArtwork?.image ?? artwork.selected(for: .image, access: artworkStore.access)
+        let background = sessionArtwork?.background ?? artwork.selected(for: .background, access: artworkStore.access)
+        let portrait = TimerPortrait(image: image, sample: sample)
+        TimerLayout(countingDown: sample.phase.allowsSkipping) {
+            if sample.phase == .ready {
+                Button {
+                    customization = .image
+                } label: {
+                    portrait
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Change character")
+                .accessibilityValue(Text(image.name))
+            } else {
+                portrait
+            }
         } panel: {
             if sample.phase == .ready {
                 VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, celebration: celebration, start: start)
+                    ReadyPanel(duration: $configuredDuration, showHours: showHours, finale: selectedFinale, start: start) {
+                        customization = .finale
+                    }
                     ArtworkSetupActions(
-                        customize: { showingCustomization = true },
-                        shuffle: { artwork.shuffle(access: subscription.access) }
+                        customize: { customization = .image },
+                        shuffle: { artwork.shuffle(access: artworkStore.access) }
                     )
                 }
             } else {
@@ -55,16 +73,11 @@ struct TimerScreen: View {
                 )
             }
         }
+        .overlay {
+            if showsFinaleInFront { finale }
+        }
         .background {
-            if let celebrationElapsed, reduceMotion || celebrationElapsed < CelebrationEffect.duration {
-                CelebrationEffect(
-                    celebration: celebration,
-                    elapsed: celebrationElapsed,
-                    reduceMotion: reduceMotion,
-                    accessibilityName: Text("\(Text(celebration.name)) celebration")
-                )
-                .ignoresSafeArea()
-            }
+            if !showsFinaleInFront { finale }
         }
         .background {
             TimerBackdrop(asset: background.asset, label: background.name)
@@ -88,15 +101,20 @@ struct TimerScreen: View {
             }
         }
         .tint(Color.accentColor)
-        .sheet(isPresented: $showingCustomization) {
-            ArtworkCustomization(selection: artwork)
+        .sheet(item: $customization) { category in
+            ArtworkCustomization(category: category, selection: artwork)
         }
         .sheet(isPresented: $showingSettings) {
             TimerSettings()
         }
-        .onChange(of: subscription.access, initial: true) {
+        .onChange(of: showHours, initial: true) {
+            if !showHours && configuredDuration >= 3_600 {
+                configuredDuration %= 3_600
+            }
+        }
+        .onChange(of: artworkStore.access, initial: true) {
             if session.phase == .ready {
-                artwork.replaceUnavailable(access: subscription.access)
+                artwork.replaceUnavailable(access: artworkStore.access)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
@@ -111,15 +129,24 @@ struct TimerScreen: View {
         .onChange(of: session.phase, announceTransition)
         .task(id: scenePhase == .active ? session.phase : .ready) {
             guard scenePhase == .active else { return }
-            while !Task.isCancelled, session.phase == .running || isPlayingCelebration {
+            while !Task.isCancelled, session.phase == .running || isPlayingFinale {
                 refresh(at: readTime())
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
         #if DEBUG
         .overlay(alignment: .topTrailing) {
-            if subscription.canSimulateExpiry {
-                Button("Expire artwork access", action: subscription.simulateExpiry)
+            if artworkStore.pendingCollection != nil {
+                VStack {
+                    Button("Stale approval") { artworkStore.simulateApproval(stale: true) }
+                    Button("Offline approval") { artworkStore.simulateApproval(offline: true) }
+                    Button("Approve purchase") { artworkStore.simulateApproval() }
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if artworkStore.pendingRefresh != nil {
+                Button("Finish store refresh", action: artworkStore.finishControlledRefresh)
                     .buttonStyle(.bordered)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -138,17 +165,34 @@ struct TimerScreen: View {
         #endif
     }
 
+    private var showsFinaleInFront: Bool {
+        finalePlacement == .inFront && !reduceMotion
+    }
+
+    @ViewBuilder
+    private var finale: some View {
+        if let finaleElapsed, reduceMotion || finaleElapsed < CelebrationEffect.duration {
+            CelebrationEffect(
+                finale: selectedFinale,
+                elapsed: finaleElapsed,
+                reduceMotion: reduceMotion,
+                accessibilityName: Text("\(Text(selectedFinale.name)) finale")
+            )
+            .ignoresSafeArea()
+        }
+    }
+
     private var reduceMotion: Bool {
-        reduceCelebrationMotion || accessibilityReduceMotion
+        reduceFinaleMotion || accessibilityReduceMotion
     }
 
-    private var celebrationElapsed: TimeInterval? {
-        celebrationStartedAt.map { sampledAt - $0 }
+    private var finaleElapsed: TimeInterval? {
+        finaleStartedAt.map { sampledAt - $0 }
     }
 
-    private var isPlayingCelebration: Bool {
-        guard let celebrationElapsed else { return false }
-        return celebrationElapsed < CelebrationEffect.duration
+    private var isPlayingFinale: Bool {
+        guard let finaleElapsed else { return false }
+        return finaleElapsed < CelebrationEffect.duration
     }
 
     private static func monotonicTime() -> TimeInterval {
@@ -166,22 +210,22 @@ struct TimerScreen: View {
     private func refresh(at instant: TimeInterval) {
         session.reconcile(at: instant)
         if session.phase == .finished {
-            celebrationStartedAt = celebrationStartedAt ?? instant
+            finaleStartedAt = finaleStartedAt ?? instant
         } else {
-            celebrationStartedAt = nil
+            finaleStartedAt = nil
         }
         sampledAt = instant
     }
 
     private func start() {
-        let replacedArtwork = artwork.replaceUnavailable(access: subscription.access)
+        let replacedArtwork = artwork.replaceUnavailable(access: artworkStore.access)
         if session.phase == .finished && replacedArtwork {
             stop()
             return
         }
         sessionArtwork = (
-            artwork.selected(for: .image, access: subscription.access),
-            artwork.selected(for: .background, access: subscription.access)
+            artwork.selected(for: .image, access: artworkStore.access),
+            artwork.selected(for: .background, access: artworkStore.access)
         )
         let instant = readTime()
         session.start(duration: configuredDuration, at: instant)
@@ -211,9 +255,11 @@ struct TimerScreen: View {
     }
 
     private func stop() {
-        session.stop()
-        sessionArtwork = nil
-        artwork.replaceUnavailable(access: subscription.access)
+        session.stop(playFinale: playFinaleOnStop)
+        if session.phase == .ready {
+            sessionArtwork = nil
+            artwork.replaceUnavailable(access: artworkStore.access)
+        }
         refresh(at: readTime())
     }
 
@@ -246,13 +292,15 @@ struct TimerScreen: View {
 
 struct ReadyPanel: View {
     @Binding var duration: Int
-    let celebration: Celebration
+    let showHours: Bool
+    let finale: Celebration
     let start: () -> Void
+    let customizeFinale: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 8) {
-            TimerHeading(title: "Ready!")
+            TimerHeading(title: "Set Timer")
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
                 preset("10 sec", seconds: 10)
@@ -261,21 +309,27 @@ struct ReadyPanel: View {
                 preset("5 min", seconds: 300)
             }
 
-            DurationPicker(duration: $duration)
+            DurationPicker(duration: $duration, showHours: showHours)
                 .padding(.top, 8)
 
             Button(action: start) {
                 Text("Start")
-                    .font(.fredokaPrimary())
+                    .font(.fredokaPrimary(size: 22))
                     .foregroundStyle(duration == 0 ? TimerPalette.ink : .white)
-                    .frame(maxWidth: .infinity, minHeight: 36)
+                    .frame(minWidth: 140, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
             .disabled(duration == 0)
 
-            Text(celebration.rawValue)
-                .font(.title2)
-                .accessibilityLabel(Text("\(Text(celebration.name)) selected celebration"))
+            Button(action: customizeFinale) {
+                Text(finale.rawValue)
+                    .font(.title2)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Change finale")
+            .accessibilityValue(Text(finale.name))
         }
     }
 

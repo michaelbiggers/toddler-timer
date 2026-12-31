@@ -5,7 +5,7 @@ struct TimerPortrait: View {
     let sample: TimerSession.Sample
 
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
-    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -43,7 +43,7 @@ struct TimerPortrait: View {
         let fadeOut = 0.180
         let cueDuration = fadeIn + 0.600 + fadeOut
         guard elapsed < cueDuration else { return nil }
-        if accessibilityReduceMotion || reduceCelebrationMotion { return 1 }
+        if accessibilityReduceMotion || reduceFinaleMotion { return 1 }
         return min(elapsed / fadeIn, 1, (cueDuration - elapsed) / fadeOut)
     }
 }

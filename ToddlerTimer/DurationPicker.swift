@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DurationPicker: View {
     @Binding var duration: Int
+    let showHours: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -9,7 +10,9 @@ struct DurationPicker: View {
             ? AnyLayout(VStackLayout(spacing: 0))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
         layout {
-            wheel("Hours", unit: 3_600, count: 24)
+            if showHours {
+                wheel("Hours", unit: 3_600, count: 24)
+            }
             wheel("Minutes", unit: 60, count: 60)
             wheel("Seconds", unit: 1, count: 60)
         }
@@ -39,6 +42,8 @@ struct DurationPicker: View {
                 }
             }
             .pickerStyle(.wheel)
+            // Native wheel rows stay fixed in height even at accessibility sizes.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .labelsHidden()
             .accessibilityLabel(Text(title))
             .frame(minWidth: 0, maxWidth: dynamicTypeSize.isAccessibilitySize ? 96 : .infinity)

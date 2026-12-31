@@ -10,50 +10,65 @@ struct SessionPanel: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            TimerHeading(title: heading)
+            if sample.phase == .finished {
+                TimerHeading(title: "Time’s up!")
+            }
 
-            ClockDisplay(time: clock)
-                .accessibilityRepresentation {
-                    Text("Remaining time")
-                        .accessibilityValue(sample.spokenTime)
+            if sample.phase.allowsSkipping {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        skipBack
+                        timeDisplay.fixedSize(horizontal: true, vertical: false)
+                        skipAhead
+                    }
+                    VStack(spacing: 12) {
+                        timeDisplay
+                        HStack {
+                            skipBack
+                            Spacer()
+                            skipAhead
+                        }
+                    }
                 }
+            } else {
+                timeDisplay
+            }
 
             HStack(spacing: 8) {
                 switch sample.phase {
                 case .ready:
                     EmptyView()
                 case .running:
-                    primary("Pause", action: pause)
-                    secondary("Stop", action: stop)
+                    primary("Pause", symbol: "pause.fill", action: pause)
+                    secondary("Stop", symbol: "stop.fill", action: stop)
                 case .paused:
-                    primary("Resume", action: resume)
-                    secondary("Stop", action: stop)
+                    primary("Resume", symbol: "play.fill", action: resume)
+                    secondary("Stop", symbol: "stop.fill", action: stop)
                 case .finished:
-                    primary("Again", action: start)
-                    secondary("Done", action: stop)
-                }
-            }
-
-            if sample.phase.allowsSkipping {
-                HStack {
-                    skipButton("Skip back \(TimerSession.skipInterval) seconds",
-                               symbol: "gobackward.\(TimerSession.skipInterval)", direction: .back)
-                        .disabled(sample.remaining >= sample.duration)
-                    Spacer()
-                    skipButton("Skip ahead \(TimerSession.skipInterval) seconds",
-                               symbol: "goforward.\(TimerSession.skipInterval)", direction: .ahead)
+                    primary("Again", symbol: "arrow.clockwise", action: start)
+                    secondary("Done", symbol: "checkmark", action: stop)
                 }
             }
         }
     }
 
-    private var heading: LocalizedStringKey {
-        switch sample.phase {
-        case .ready: "Ready"
-        case .running: "Running"
-        case .paused: "Paused"
-        case .finished: "Time’s up!"
-        }
+    private var timeDisplay: some View {
+        ClockDisplay(time: clock)
+            .accessibilityRepresentation {
+                Text("Remaining time")
+                    .accessibilityValue(sample.spokenTime)
+            }
+    }
+
+    private var skipBack: some View {
+        skipButton("Skip back \(TimerSession.skipInterval) seconds",
+                   symbol: "gobackward.\(TimerSession.skipInterval)", direction: .back)
+            .disabled(sample.remaining >= sample.duration)
+    }
+
+    private var skipAhead: some View {
+        skipButton("Skip ahead \(TimerSession.skipInterval) seconds",
+                   symbol: "goforward.\(TimerSession.skipInterval)", direction: .ahead)
     }
 
     private var clock: String {
@@ -80,26 +95,26 @@ struct SessionPanel: View {
         .buttonBorderShape(.circle)
     }
 
-    private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private func primary(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            actionLabel(title)
-                .font(.fredokaPrimary())
+            actionLabel(title, symbol: symbol)
                 .foregroundStyle(.white)
         }
         .buttonStyle(.borderedProminent)
     }
 
-    private func secondary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private func secondary(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            actionLabel(title)
-                .font(.fredokaSecondary())
+            actionLabel(title, symbol: symbol)
         }
         .buttonStyle(.bordered)
     }
 
-    private func actionLabel(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .frame(maxWidth: .infinity, minHeight: 36)
+    private func actionLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .labelStyle(.iconOnly)
+            .font(.title2.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 44)
     }
 }
 
@@ -123,8 +138,8 @@ private struct ClockDisplay: View {
     private let colonWidth: CGFloat = 0.20
 
     var body: some View {
+        let width = time.reduce(CGFloat.zero) { $0 + advance(for: $1) }
         GeometryReader { geometry in
-            let width = time.reduce(CGFloat.zero) { $0 + advance(for: $1) }
             let size = min(clockSize, geometry.size.width / width)
             HStack(spacing: 0) {
                 ForEach(Array(time.enumerated()), id: \.offset) { _, character in
@@ -139,6 +154,7 @@ private struct ClockDisplay: View {
             .minimumScaleFactor(0.35)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(idealWidth: width * clockSize, maxWidth: .infinity)
         .frame(height: clockSize)
     }
 

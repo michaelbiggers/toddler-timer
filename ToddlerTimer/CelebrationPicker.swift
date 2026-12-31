@@ -134,23 +134,23 @@ struct CelebrationPicker: View {
     let columns: [GridItem]
 
     @AppStorage("selectedCelebration") private var selection = Celebration.bow
-    @AppStorage("reduceCelebrationMotion") private var reduceCelebrationMotion = false
+    @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @State private var previewStartedAt: Date?
 
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(Celebration.choices) { celebration in
+                ForEach(Celebration.choices) { finale in
                     Button {
-                        selection = celebration
+                        selection = finale
                         previewStartedAt = .now
                     } label: {
-                        tile(for: celebration)
+                        tile(for: finale)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text(celebration.name))
-                    .accessibilityAddTraits(selection == celebration ? .isSelected : [])
+                    .accessibilityLabel(Text(finale.name))
+                    .accessibilityAddTraits(selection == finale ? .isSelected : [])
                 }
             }
             .padding(20)
@@ -162,7 +162,7 @@ struct CelebrationPicker: View {
             if let previewStartedAt {
                 TimelineView(.animation(paused: reduceMotion)) { timeline in
                     CelebrationEffect(
-                        celebration: selection,
+                        finale: selection,
                         elapsed: timeline.date.timeIntervalSince(previewStartedAt),
                         reduceMotion: reduceMotion,
                         accessibilityName: Text("\(Text(selection.name)) preview")
@@ -184,24 +184,24 @@ struct CelebrationPicker: View {
     }
 
     private var reduceMotion: Bool {
-        reduceCelebrationMotion || accessibilityReduceMotion
+        reduceFinaleMotion || accessibilityReduceMotion
     }
 
-    private func tile(for celebration: Celebration) -> some View {
+    private func tile(for finale: Celebration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16)
 
-        return Text(celebration.rawValue)
+        return Text(finale.rawValue)
             .font(.system(size: 36))
             .frame(maxWidth: .infinity, minHeight: 64)
             .background(.quaternary, in: shape)
             .contentShape(shape)
             .overlay {
-                if selection == celebration {
+                if selection == finale {
                     shape.strokeBorder(Color.accentColor, lineWidth: 4)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if selection == celebration {
+                if selection == finale {
                     Image(systemName: "checkmark")
                         .font(.subheadline.bold())
                         .padding(6)

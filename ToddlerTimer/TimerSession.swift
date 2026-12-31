@@ -85,8 +85,13 @@ struct TimerSession {
         }
     }
 
-    mutating func stop() {
-        state = .ready
+    mutating func stop(playFinale: Bool) {
+        switch state {
+        case let .running(duration, _) where playFinale, let .paused(duration, _) where playFinale:
+            state = .finished(duration: duration)
+        default:
+            state = .ready
+        }
     }
 
     mutating func reconcile(at now: TimeInterval) {
