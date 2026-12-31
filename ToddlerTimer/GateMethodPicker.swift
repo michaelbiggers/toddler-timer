@@ -2,6 +2,15 @@ import SwiftUI
 
 enum GateMethod: String {
     case math, deviceUnlock, pin
+
+    @MainActor
+    mutating func replace(with choice: GateMethod) -> Bool {
+        guard self != choice else { return true }
+        guard self != .pin || GatePIN.clear() else { return false }
+        PINAttempts.shared.reset()
+        self = choice
+        return true
+    }
 }
 
 struct GateMethodPicker: View {
@@ -55,11 +64,6 @@ struct GateMethodPicker: View {
     }
 
     private func activate(_ choice: GateMethod) {
-        guard method != .pin || GatePIN.clear() else {
-            removalFailed = true
-            return
-        }
-        PINAttempts.shared.reset()
-        method = choice
+        removalFailed = !method.replace(with: choice)
     }
 }

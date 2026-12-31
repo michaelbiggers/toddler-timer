@@ -47,6 +47,29 @@ final class DeviceUnlockTests: XCTestCase {
         XCTAssertTrue(app.buttons["Method, Device Unlock"].waitForExistence(timeout: 5))
     }
 
+    func testRecoveryApprovesOnlyThePendingEditOnDirectEntry() {
+        launch("success")
+        app.openSettings()
+        let toggle = app.switches["Check when opening Settings"]
+        let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        control.tap()
+        select("Device Unlock")
+        XCTAssertTrue(app.buttons["Method, Device Unlock"].waitForExistence(timeout: 5))
+
+        launch("lostAvailability")
+        app.buttons["Settings"].tap()
+        control.tap()
+        app.buttons["Reset to Math Question"].tap()
+        app.buttons["42"].tap()
+        XCTAssertTrue(app.buttons["Method, Math Question"].waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "1")
+
+        control.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 3))
+        app.buttons["Cancel"].tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+    }
+
     func testFailedAndUnavailableSetupKeepMath() {
         for outcome in ["failed", "unavailable"] {
             launch(outcome)

@@ -1,25 +1,40 @@
 import LocalAuthentication
 import SwiftUI
 
-enum DeviceUnlock: String {
+enum DeviceUnlock {
     case success, failed, unavailable
 
     static func authenticate() async -> Self {
         #if DEBUG
         if let outcome = ProcessInfo.processInfo.environment["UITestDeviceUnlock"] {
-            return Self(rawValue: outcome) ?? .failed
+            var available = outcome != "unavailable"
+            return await authenticate(isAvailable: { available }) {
+                if outcome == "success" { return true }
+                available = outcome != "lostAvailability"
+                throw CancellationError()
+            }
         }
         #endif
         let context = LAContext()
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return .unavailable }
-        do {
-            let passed = try await context.evaluatePolicy(
+        return await authenticate(isAvailable: {
+            context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        }) {
+            try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
                 localizedReason: "Confirm this caregiver action."
             )
-            return passed ? .success : .failed
+        }
+    }
+
+    private static func authenticate(
+        isAvailable: () -> Bool,
+        evaluate: () async throws -> Bool
+    ) async -> Self {
+        guard isAvailable() else { return .unavailable }
+        do {
+            return try await evaluate() ? .success : .failed
         } catch {
-            return .failed
+            return isAvailable() ? .failed : .unavailable
         }
     }
 }

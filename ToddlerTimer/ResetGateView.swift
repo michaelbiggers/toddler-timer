@@ -9,12 +9,10 @@ struct ResetGateView: View {
     var body: some View {
         MathQuestionCheck(
             onSuccess: {
-                guard method != .pin || GatePIN.clear() else {
+                guard method.replace(with: .math) else {
                     removalFailed = true
                     return
                 }
-                PINAttempts.shared.reset()
-                method = .math
                 onSuccess()
             },
             onCancel: onCancel,

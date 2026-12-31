@@ -17,11 +17,11 @@ struct TimerSettings: View {
 
     @Binding private var checkWhenOpeningSettings: Bool
     @State private var gate = ParentalGate()
-    @State private var checkedThisVisit: Bool
+    @State private var checkedOnEntry: Bool
 
     init(checkWhenOpeningSettings: Binding<Bool>) {
         _checkWhenOpeningSettings = checkWhenOpeningSettings
-        _checkedThisVisit = State(initialValue: checkWhenOpeningSettings.wrappedValue)
+        _checkedOnEntry = State(initialValue: checkWhenOpeningSettings.wrappedValue)
     }
 
     var body: some View {
@@ -92,10 +92,7 @@ struct TimerSettings: View {
     }
 
     private func editGate(_ action: @escaping () -> Void) {
-        gate.request(requiresCheck: !checkedThisVisit) {
-            checkedThisVisit = true
-            action()
-        }
+        gate.request(requiresCheck: !checkedOnEntry, action: action)
     }
 
     private func behaviorToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>, help: LocalizedStringKey) -> some View {
