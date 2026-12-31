@@ -118,6 +118,15 @@ struct TimerScreen: View {
         }
         #if DEBUG
         .overlay(alignment: .topTrailing) {
+            if artworkStore.pendingCollection != nil {
+                VStack {
+                    Button("Stale approval") { artworkStore.simulateApproval(stale: true) }
+                    Button("Offline approval") { artworkStore.simulateApproval(offline: true) }
+                    Button("Approve purchase") { artworkStore.simulateApproval() }
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if artworkStore.pendingRefresh != nil {
                 Button("Finish store refresh", action: artworkStore.finishControlledRefresh)
                     .buttonStyle(.bordered)

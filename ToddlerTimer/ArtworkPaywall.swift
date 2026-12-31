@@ -20,7 +20,7 @@ struct ArtworkPaywall: View {
                     .onPurchaseCompleted { customer in receive(customer) }
                     .onPurchaseCancelled { dismiss() }
                     .onRestoreCompleted { customer in
-                        finishRestore(artworkStore.receive(customer) ? .completed(artworkStore.access) : .failed)
+                        finishRestore(artworkStore.receive(customer))
                     }
                     .onRestoreFailure { _ in finishRestore(.failed) }
             } else {
@@ -52,7 +52,7 @@ struct ArtworkPaywall: View {
         #if DEBUG
         if artworkStore.hasControlledOffer {
             VStack(spacing: 12) {
-                Button(collection == .winter ? "Buy Winter Collection" : "Buy Classic Collection") {
+                Button("Buy \(collection.name)") {
                     if artworkStore.purchaseFromControlledStore(collection) {
                         finish()
                     } else {

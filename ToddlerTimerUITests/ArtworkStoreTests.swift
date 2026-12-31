@@ -6,6 +6,52 @@ final class ArtworkStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testDelayedSettingsRestoreCannotUndoANewerPurchase() {
+        let app = isolatedApp()
+        app.launchArguments += ["-UITestDelayRestore"]
+        app.launch()
+        app.buttons["Settings"].tap()
+        app.buttons["Restore purchases"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Customize"].tap()
+        app.buttons["Bear, Locked"].tap()
+        app.buttons["Buy Classic Collection"].tap()
+        XCTAssertTrue(app.buttons["Bear"].isSelected)
+        app.buttons["Close"].tap()
+        app.buttons["Finish store refresh"].tap()
+        XCTAssertTrue(app.images["Bear"].exists)
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Classic Collection"].exists)
+    }
+
+    @MainActor
+    func testPendingApprovalUnlocksWithoutChangingSetupOrRemovingOtherCollections() {
+        let app = isolatedApp()
+        let base = app.launchArguments + ["-UITestSecondCollection"]
+        app.launchArguments = base + ["-UITestOwnedCollections", "winter", "-UITestPendingPurchase"]
+        app.launch()
+        app.buttons["Customize"].tap()
+        app.buttons["Bunny"].tap()
+        app.buttons["Bear, Locked"].tap()
+        app.buttons["Buy Classic Collection"].tap()
+        XCTAssertTrue(app.buttons["Bear, Locked"].exists)
+        app.buttons["Close"].tap()
+        for event in ["Stale approval", "Offline approval", "Approve purchase"] {
+            app.buttons[event].tap()
+            app.buttons["Customize"].tap()
+            XCTAssertTrue(app.buttons["Bunny"].isSelected)
+            XCTAssertTrue(app.buttons[event == "Approve purchase" ? "Bear" : "Bear, Locked"].exists)
+            app.buttons["Close"].tap()
+        }
+        app.terminate()
+        app.launchArguments = base + ["-UITestArtworkRefresh", "failure"]
+        app.launch()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Classic Collection"].exists)
+        XCTAssertTrue(app.staticTexts["Winter Collection"].exists)
+    }
+
+    @MainActor
     func testSettingsListsOnlyRecognizedPaidCollections() {
         let app = isolatedApp()
         let base = app.launchArguments + ["-UITestSecondCollection"]
@@ -233,17 +279,17 @@ final class ArtworkStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testNewPortraitsAreLockedAndPurchaseAppliesTheRequestedPortrait() {
+    func testNewCharactersAreLockedAndPurchaseAppliesTheRequestedCharacter() {
         let app = isolatedApp()
         app.launch()
         app.buttons["Customize"].tap()
 
         let grid = app.scrollViews.firstMatch
-        let newPortraits = [
+        let newCharacters = [
             "Airplane", "Apple", "Cow", "Excavator", "Flashlight", "Goldfish",
             "Octopus", "Red Light", "Rocket Ship", "Strawberry", "Trash Truck"
         ]
-        for name in newPortraits {
+        for name in newCharacters {
             let tile = app.buttons["\(name), Locked"]
             for _ in 0..<4 where !tile.isHittable {
                 grid.swipeUp()

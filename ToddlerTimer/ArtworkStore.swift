@@ -44,6 +44,8 @@ final class ArtworkStore {
     private let controlledStore: ControlledArtworkStore?
     #endif
     private var lastUpdate: Date?
+    private var lastTransaction: Date?
+    private var lastUpdateWasGrant = false
     private(set) var access: ArtworkAccess
     private static let ownershipKey = "verifiedArtworkCollections"
 
@@ -68,7 +70,17 @@ final class ArtworkStore {
         if key.isEmpty || key.hasPrefix("$(") {
             purchases = nil
         } else {
-            purchases = Purchases.isConfigured ? Purchases.shared : Purchases.configure(withAPIKey: key)
+            let client = Purchases.isConfigured ? Purchases.shared : Purchases.configure(withAPIKey: key)
+            purchases = client
+            let updates = client.customerInfoStream
+            Task { [weak self] in
+                for await customer in updates {
+                    guard let self else { return }
+                    if let result = self.verifiedAccess(customer) {
+                        self.grant(result.access, at: result.date)
+                    }
+                }
+            }
             Task { await refresh() }
         }
     }
@@ -81,6 +93,17 @@ final class ArtworkStore {
         pendingRefresh = nil
     }
 
+    private(set) var pendingCollection: ArtworkCollection?
+
+    func simulateApproval(stale: Bool = false, offline: Bool = false) {
+        guard let pendingCollection else { return }
+        let verification: VerificationResult = offline ? .verifiedOnDevice : .verified
+        if accepts(verification) {
+            grant(ArtworkAccess(owned: [pendingCollection]), at: stale ? .distantPast : Date())
+        }
+        if !stale && !offline { self.pendingCollection = nil }
+    }
+
     var hasControlledOffer: Bool {
         controlledStore != nil && !ProcessInfo.processInfo.arguments.contains("-UITestUnavailableArtworkOffer")
     }
@@ -89,7 +112,11 @@ final class ArtworkStore {
         guard let controlledStore, let purchased = controlledStore.purchase(collection, access: access) else {
             return false
         }
-        record(purchased, at: Date())
+        if ProcessInfo.processInfo.arguments.contains("-UITestPendingPurchase") {
+            pendingCollection = collection
+            return false
+        }
+        completeTransaction(purchased, at: Date())
         return true
     }
     #endif
@@ -97,33 +124,39 @@ final class ArtworkStore {
     private func refresh() async {
         // A purchase or restore made while this request is in flight takes precedence,
         // even if the launch response gets a later server timestamp.
-        let previousUpdate = lastUpdate
+        let previousTransaction = lastTransaction
+        guard let result = await launchResult(), previousTransaction == lastTransaction else { return }
+        record(result.access, at: result.date)
+    }
+
+    private func launchResult() async -> (access: ArtworkAccess, date: Date)? {
         #if DEBUG
         if let controlledStore {
             if ProcessInfo.processInfo.arguments.contains("delayed") {
                 await withCheckedContinuation { pendingRefresh = $0 }
             }
-            guard let result = try? controlledStore.refresh(), previousUpdate == lastUpdate else { return }
-            record(result.access, at: result.date)
-            return
+            return try? controlledStore.refresh()
         }
         #endif
-        guard let purchases,
-              let customer = try? await purchases.customerInfo(fetchPolicy: .fetchCurrent),
-              previousUpdate == lastUpdate else { return }
-        receive(customer)
+        guard let customer = try? await purchases?.customerInfo(fetchPolicy: .fetchCurrent) else { return nil }
+        return verifiedAccess(customer)
     }
 
     func restorePurchases() async -> RestoreResult {
+        let previousTransaction = lastTransaction
         #if DEBUG
         if let controlledStore {
+            if ProcessInfo.processInfo.arguments.contains("-UITestDelayRestore") {
+                await withCheckedContinuation { pendingRefresh = $0 }
+            }
             guard let restored = try? controlledStore.restore(),
-                  record(restored, at: Date()) else { return .failed }
-            return .completed(access)
+                  previousTransaction == lastTransaction else { return .failed }
+            return completeTransaction(restored, at: Date())
         }
         #endif
-        guard let customer = try? await purchases?.restorePurchases() else { return .failed }
-        return receive(customer) ? .completed(access) : .failed
+        guard let customer = try? await purchases?.restorePurchases(),
+              previousTransaction == lastTransaction else { return .failed }
+        return receive(customer)
     }
 
     func offering(for collection: ArtworkCollection) async throws -> Offering? {
@@ -138,20 +171,45 @@ final class ArtworkStore {
     }
 
     @discardableResult
-    func receive(_ customer: CustomerInfo) -> Bool {
+    func receive(_ customer: CustomerInfo) -> RestoreResult {
+        guard let result = verifiedAccess(customer) else { return .failed }
+        return completeTransaction(result.access, at: result.date)
+    }
+
+    @discardableResult
+    private func completeTransaction(_ received: ArtworkAccess, at date: Date) -> RestoreResult {
+        guard record(received, at: date) else { return .failed }
+        lastTransaction = date
+        return .completed(access)
+    }
+
+    private func accepts(_ verification: VerificationResult) -> Bool {
+        verification != .verifiedOnDevice && verification != .failed
+    }
+
+    private func verifiedAccess(_ customer: CustomerInfo) -> (access: ArtworkAccess, date: Date)? {
         // Offline StoreKit results may omit entitlements known to RevenueCat.
-        guard customer.entitlements.verification != .verifiedOnDevice,
-              customer.entitlements.verification != .failed else { return false }
+        guard accepts(customer.entitlements.verification) else { return nil }
         let owned = ArtworkCollection.allCases.filter { collection in
             guard let id = collection.storeIdentifier else { return false }
             return customer.entitlements[id]?.isActive == true
         }
-        return record(ArtworkAccess(owned: Set(owned)), at: customer.requestDate)
+        return (ArtworkAccess(owned: Set(owned)), customer.requestDate)
+    }
+
+    // The stream can replay cached ownership or deliver a pending approval after dismissal.
+    // It can add access, but only an explicit result can remove a collection.
+    private func grant(_ received: ArtworkAccess, at date: Date) {
+        guard !received.owned.isSubset(of: access.owned) else { return }
+        record(ArtworkAccess(owned: access.owned.union(received.owned)), at: date, grantOnly: true)
     }
 
     @discardableResult
-    private func record(_ receivedAccess: ArtworkAccess, at date: Date) -> Bool {
-        if lastUpdate.map({ date > $0 }) ?? true {
+    private func record(_ receivedAccess: ArtworkAccess, at date: Date, grantOnly: Bool = false) -> Bool {
+        // The stream can emit the same response before a fetch or restore returns.
+        let reconcilesGrant = lastUpdateWasGrant && !grantOnly && date == lastUpdate
+        if reconcilesGrant || (lastUpdate.map({ date > $0 }) ?? true) {
+            lastUpdateWasGrant = grantOnly
             lastUpdate = date
             access = receivedAccess
             TimerPreferences.defaults.set([
