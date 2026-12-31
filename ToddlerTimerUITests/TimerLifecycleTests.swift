@@ -15,7 +15,7 @@ final class TimerLifecycleTests: XCTestCase {
             XCTAssertTrue(app.setupHeading.exists)
             XCTAssertFalse(app.images["Bow finale"].exists)
         }
-        app.buttons["Settings"].tap()
+        app.openSettings()
         let toggle = app.switches["Play Finale on Stop"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 3))
         XCTAssertEqual(toggle.value as? String, "0")
@@ -115,6 +115,7 @@ final class TimerLifecycleTests: XCTestCase {
     @MainActor
     private func isolatedApp() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment["UITestMathQuestions"] = "1"
         app.launchArguments = ["-UITestPreferencesSuite", "TimerLifecycleTests.\(UUID())"]
         return app
     }

@@ -8,8 +8,10 @@ final class ReadyLaunchTests: XCTestCase {
     @MainActor
     func testPrivacyPolicyOpensFromSettings() {
         let app = XCUIApplication()
+        app.launchArguments = ["-UITestPreferencesSuite", UUID().uuidString]
+        app.launchEnvironment["UITestMathQuestions"] = "1"
         app.launch()
-        app.buttons["Settings"].tap()
+        app.openSettings()
 
         let policy = app.descendants(matching: .any).matching(identifier: "Privacy Policy").firstMatch
         XCTAssertTrue(policy.waitForExistence(timeout: 5))

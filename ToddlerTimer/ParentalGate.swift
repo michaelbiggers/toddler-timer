@@ -1,0 +1,56 @@
+import SwiftUI
+
+@MainActor @Observable
+final class ParentalGate {
+    fileprivate struct Request: Identifiable {
+        let id = UUID()
+        let action: () -> Void
+    }
+
+    fileprivate var pending: Request?
+    private var approved: Request?
+
+    func request(requiresCheck: Bool, action: @escaping () -> Void) {
+        guard pending == nil, approved == nil else { return }
+        if requiresCheck {
+            pending = Request(action: action)
+        } else {
+            action()
+        }
+    }
+
+    fileprivate func finish(_ request: Request, success: Bool) {
+        guard pending?.id == request.id else { return }
+        if success { approved = request }
+        pending = nil
+    }
+
+    // Wait for dismissal before presenting the requested sheet.
+    fileprivate func didDismiss() {
+        let request = approved
+        approved = nil
+        request?.action()
+    }
+}
+
+extension View {
+    @MainActor
+    func parentalGate(_ gate: ParentalGate) -> some View {
+        @Bindable var gate = gate
+        return sheet(item: $gate.pending, onDismiss: gate.didDismiss) { request in
+            CaregiverCheck(
+                onSuccess: { gate.finish(request, success: true) },
+                onCancel: { gate.finish(request, success: false) }
+            )
+        }
+    }
+}
+
+struct CaregiverCheck: View {
+    let onSuccess: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        MathQuestionCheck(onSuccess: onSuccess, onCancel: onCancel)
+    }
+}

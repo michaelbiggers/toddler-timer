@@ -14,6 +14,7 @@ struct TimerScreen: View {
     @State private var sessionArtwork: (image: Artwork, background: Artwork)?
     @State private var artwork = ArtworkSelection(preferences: TimerPreferences.defaults)
     @State private var customization: ArtworkCustomization.Category?
+    @State private var gate = ParentalGate()
     @State private var showingSettings = false
     @State private var session = TimerSession()
     @State private var sampledAt: TimeInterval = 0
@@ -85,7 +86,7 @@ struct TimerScreen: View {
         .overlay(alignment: .topTrailing) {
             if sample.phase == .ready {
                 Button {
-                    showingSettings = true
+                    gate.request(requiresCheck: true) { showingSettings = true }
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                         .labelStyle(.iconOnly)
@@ -104,6 +105,7 @@ struct TimerScreen: View {
         .sheet(item: $customization) { category in
             ArtworkCustomization(category: category, selection: artwork)
         }
+        .parentalGate(gate)
         .sheet(isPresented: $showingSettings) {
             TimerSettings()
         }

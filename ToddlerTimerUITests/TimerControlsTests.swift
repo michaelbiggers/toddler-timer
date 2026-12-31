@@ -31,7 +31,7 @@ final class TimerControlsTests: XCTestCase {
         let seconds = app.pickerWheels.element(boundBy: 2)
 
         func toggleHours() {
-            app.buttons["Settings"].tap()
+            app.openSettings()
             app.switches["Show Hours"].coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
             app.buttons["Close"].tap()
         }
@@ -69,7 +69,7 @@ final class TimerControlsTests: XCTestCase {
     func testPresetsCanBeFineTunedAndSavedAcrossLaunch() {
         let app = makeApp()
         app.launch()
-        app.buttons["Settings"].tap()
+        app.openSettings()
         let showHours = app.switches["Show Hours"]
         XCTAssertEqual(showHours.value as? String, "0")
         XCTAssertTrue(app.staticTexts["Set timers for 1 hour or more."].exists)
@@ -364,6 +364,7 @@ final class TimerControlsTests: XCTestCase {
     @MainActor
     private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment["UITestMathQuestions"] = "1"
         app.launchArguments = [
             "-UITestPreferencesSuite", "TimerControls-\(UUID().uuidString)"
         ]

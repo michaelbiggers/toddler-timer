@@ -10,13 +10,13 @@ final class CelebrationTests: XCTestCase {
         let app = makeApp()
         app.configureTestClock(steps: ["10", "1.2"])
         app.launch()
-        app.buttons["Settings"].tap()
+        app.openSettings()
         app.buttons["Finale Placement, In Front"].tap()
         app.buttons["Behind"].tap()
         app.buttons["Close"].tap()
         app.terminate()
         app.launch()
-        app.buttons["Settings"].tap()
+        app.openSettings()
         XCTAssertTrue(app.buttons["Finale Placement, Behind"].exists)
         app.buttons["Close"].tap()
 
@@ -162,7 +162,7 @@ final class CelebrationTests: XCTestCase {
         let app = makeApp()
         app.configureTestClock(steps: ["10", "5"])
         app.launch()
-        app.buttons["Settings"].tap()
+        app.openSettings()
         if placement == .behind {
             app.buttons["Finale Placement, In Front"].tap()
             app.buttons["Behind"].tap()
@@ -180,7 +180,7 @@ final class CelebrationTests: XCTestCase {
         app.buttons["Shuffle"].tap()
         app.terminate()
         app.launch()
-        app.buttons["Settings"].tap()
+        app.openSettings()
         XCTAssertEqual(motion.value as? String, "1")
         app.buttons["Close"].tap()
 
@@ -217,6 +217,7 @@ final class CelebrationTests: XCTestCase {
     @MainActor
     private func makeApp() -> XCUIApplication {
         let app = XCUIApplication()
+        app.launchEnvironment["UITestMathQuestions"] = "1"
         app.launchArguments = ["-UITestPreferencesSuite", "CelebrationTests.\(UUID())"]
         return app
     }
