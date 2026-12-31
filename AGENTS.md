@@ -11,3 +11,7 @@ When triaging an issue, apply the matching [triage label](docs/agents/triage-lab
 ### Domain docs
 
 Before specifying or implementing app behavior, consult the [domain docs guide](docs/agents/domain.md) for the design, shared vocabulary, and architectural decisions.
+
+### App Store releases
+
+Before preparing a release or responding to App Review, read the [release tagging rules and submission checklist](docs/app-review.md) on `main`. Check for required fixes before branching from a submitted tag.
