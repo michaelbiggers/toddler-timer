@@ -8,6 +8,7 @@ final class PINTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-UITestPreferencesSuite", UUID().uuidString]
         app.launchEnvironment["UITestMathQuestions"] = "1"
+        app.launchEnvironment["UITestDeviceUnlock"] = "failed"
         app.configureTestClock(steps: ["29", "1"])
         app.launch()
         app.openSettings()
@@ -96,5 +97,29 @@ final class PINTests: XCTestCase {
         app.buttons["Settings"].tap()
         enter("0123")
         XCTAssertTrue(app.buttons["Method, PIN"].waitForExistence(timeout: 4))
+    }
+
+    func testFailedDeviceUnlockSetupKeepsWorkingPIN() {
+        savePIN()
+        app.buttons["Method, PIN"].tap()
+        app.buttons["Device Unlock"].tap()
+        app.alerts["Couldn’t enable Device Unlock"].buttons["OK"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Settings"].tap()
+        enter("0123")
+        XCTAssertTrue(app.buttons["Method, PIN"].waitForExistence(timeout: 4))
+    }
+
+    func testResetDuringCooldownOpensSettingsAndPersistsMath() {
+        openPINPrompt()
+        failFiveTimes()
+        app.buttons["Reset to Math Question"].tap()
+        XCTAssertTrue(app.staticTexts["Resetting changes the method to Math Question for every protected action on this device."].waitForExistence(timeout: 3))
+        app.buttons["72"].tap()
+        XCTAssertTrue(app.buttons["Method, Math Question"].waitForExistence(timeout: 4))
+        app.buttons["Close"].tap()
+        app.terminate()
+        app.launch()
+        app.openSettings()
     }
 }
