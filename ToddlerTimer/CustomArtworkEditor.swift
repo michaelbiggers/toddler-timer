@@ -24,6 +24,7 @@ struct CustomArtworkEditor: View {
     @State private var candidate: UIImage?
     @State private var previewID: UUID?
     @State private var photo: PhotosPickerItem?
+    @State private var openingPlayground = false
     @State private var showingPhotos = false
     @State private var failed = false
 
@@ -67,10 +68,10 @@ struct CustomArtworkEditor: View {
                         showingPhotos = true
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(photo != nil)
+                    .disabled(photo != nil || openingPlayground)
                     if photo != nil { ProgressView() }
                     if #available(iOS 18.4, *), photo == nil {
-                        GenerationControls(kind: kind, receive: receive)
+                        GenerationControls(kind: kind, opening: $openingPlayground, receive: receive)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -90,7 +91,7 @@ struct CustomArtworkEditor: View {
                                 saveFailed = true
                             }
                         }
-                        .disabled(photo != nil)
+                        .disabled(photo != nil || openingPlayground)
                     }
                 }
                 ToolbarItem(placement: .cancellationAction) {
@@ -134,9 +135,9 @@ struct CustomArtworkEditor: View {
 @available(iOS 18.4, *)
 private struct GenerationControls: View {
     let kind: Artwork.Kind
+    @Binding var opening: Bool
     let receive: (UIImage?) -> Void
     @Environment(\.supportsImagePlayground) private var supported
-    @State private var idea = ""
     @State private var presenting = false
 
     private var available: Bool {
@@ -149,34 +150,85 @@ private struct GenerationControls: View {
         return supported
     }
 
-    private var concepts: [ImagePlaygroundConcept] {
-        let guidance = kind == .image
-            ? "Preschool picture book, one friendly subject centered in a circle"
-            : "Preschool picture book, a gentle landscape with a calm center"
-        let trimmed = idea.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [guidance, trimmed].filter { !$0.isEmpty }.map { .text($0) }
-    }
-
     var body: some View {
         if available {
-            Divider()
-            Text("Start with an idea or add a photo in Apple’s Image Playground. Try different looks, then bring a favorite back here for approval.")
-            TextField("Optional idea", text: $idea)
-                .textFieldStyle(.roundedBorder)
-            Button("Generate Image") {
+            Button {
+                opening = true
+            } label: {
+                if opening {
+                    HStack {
+                        ProgressView()
+                        Text("Opening Image Playground…")
+                    }
+                } else {
+                    Label("Generate Image", systemImage: "sparkles")
+                }
+            }
+            .buttonStyle(.bordered)
+            .disabled(opening)
+            .task(id: opening) {
+                guard opening else { return }
+                // Let the progress indicator render before starting the system editor.
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled else { return }
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-UITestImagePlayground") {
                     receive(UIImage(named: "Fox"))
+                    opening = false
                     return
                 }
                 #endif
                 presenting = true
             }
-            .buttonStyle(.bordered)
-            .imagePlaygroundSheet(isPresented: $presenting, concepts: concepts, onCompletion: { url in
-                receive((try? Data(contentsOf: url)).flatMap { UIImage(data: $0) })
-            })
-            .imagePlaygroundGenerationStyle(.animation, in: [.animation, .illustration, .sketch])
+            .sheet(isPresented: $presenting, onDismiss: { opening = false }) {
+                ArtworkPlayground(square: kind == .image, receive: receive)
+            }
+            Text("Describe an image or add a photo in Image Playground. You can preview it here before saving.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+}
+
+@available(iOS 18.4, *)
+private struct ArtworkPlayground: UIViewControllerRepresentable {
+    let square: Bool
+    let receive: (UIImage?) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIViewController(context: Context) -> ImagePlaygroundViewController {
+        let controller = ImagePlaygroundViewController()
+        controller.delegate = context.coordinator
+        controller.allowedGenerationStyles = [.animation, .illustration, .sketch]
+        controller.selectedGenerationStyle = .animation
+        if #available(iOS 27, *), square {
+            controller.options.sizeSpecification = .closest(to: CGSize(width: 1024, height: 1024))
+        }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: ImagePlaygroundViewController, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, ImagePlaygroundViewController.Delegate {
+        let playground: ArtworkPlayground
+
+        init(_ playground: ArtworkPlayground) {
+            self.playground = playground
+        }
+
+        func imagePlaygroundViewController(
+            _ controller: ImagePlaygroundViewController, didCreateImageAt url: URL
+        ) {
+            playground.receive((try? Data(contentsOf: url)).flatMap { UIImage(data: $0) })
+            playground.dismiss()
+        }
+
+        func imagePlaygroundViewControllerDidCancel(_ controller: ImagePlaygroundViewController) {
+            playground.dismiss()
         }
     }
 }

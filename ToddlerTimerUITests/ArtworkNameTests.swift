@@ -32,11 +32,8 @@ final class ArtworkNameTests: XCTestCase {
         XCTAssertTrue(app.buttons["Sunny Field"].waitForExistence(timeout: 3))
     }
 
-    func testSuggestionUsesGeneratedImageInsteadOfIdea() {
+    func testSuggestionUsesGeneratedImage() {
         let app = customize("success", generation: true)
-        let idea = app.textFields["Optional idea"]
-        idea.tapWhenReady()
-        idea.typeText("Blue whale")
         app.buttons["Generate Image"].tapWhenReady()
         expectName("Little Fox", in: app)
         app.buttons["Save"].tap()

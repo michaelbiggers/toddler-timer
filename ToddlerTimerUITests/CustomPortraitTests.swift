@@ -26,14 +26,14 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertTrue(app.buttons["72"].waitForExistence(timeout: 5))
     }
 
-    func testGenerateWithAnIdeaShowsSamePreview() {
+    func testGenerateWithoutPromptShowsSamePreview() {
         let app = launchCustomArtwork(["-UITestImagePlayground"])
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
-        let idea = app.textFields["Optional idea"]
-        idea.tapWhenReady()
-        idea.typeText("Blue whale")
-        app.buttons["Generate Image"].tapWhenReady()
+        let generate = app.buttons["Generate Image"]
+        XCTAssertTrue(generate.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["Optional idea"].exists)
+        generate.tapWhenReady()
         XCTAssertTrue(app.images["Portrait preview"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Choose Different Photo"].exists)
     }

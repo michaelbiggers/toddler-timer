@@ -17,9 +17,9 @@ Reviewed December 6, 2026. Apple documents an Image Playground refusal for harmf
 
 The current design ships bundled illustrations and limits Shuffle to built-in artwork. The proposed subscriber feature would let a caregiver use a photo as inspiration for a portrait or background. Default to Animation and offer Animation, Illustration, and Sketch. The caregiver can edit the subject and inspect candidates inside Apple’s sheet. Apple documents a configurable list of allowed styles and gives no visual conformity guarantee for individual results. [App design](../DESIGN.md#customization) · [Apple’s sheet and style controls](https://developer.apple.com/videos/play/wwdc2026/375/)
 
-### Proposed character creation flow
+### Character creation flow
 
-A subscriber taps **+** in the character grid and passes the parental gate before the creation modal opens. The modal explains the process and collects a character idea. Pass the idea and an app-supplied concept such as “a friendly character in a preschool picture book, with a gentle expression and a simple setting” to Apple’s editor. Image Playground exposes initial concepts. Its documented interface offers no privileged system prompt. The caregiver can refine the description and preview candidates. After returning to the app, **Save** approves the final portrait and adds it to the grid. [Image Playground framework](https://developer.apple.com/documentation/imageplayground) · [Apple’s preview and completion flow](https://developer.apple.com/videos/play/wwdc2026/375/)
+After the caregiver check, **Generate Image** opens Image Playground without a description. The caregiver chooses the subject and style inside Apple’s editor. On iOS 27, request the closest supported size to a square for portraits. Apple documents a size preference and an allowed list of styles. The timer still shows the circular crop for review before **Save**. [Apple’s configuration walkthrough](https://developer.apple.com/videos/play/wwdc2026/375/)
 
 ### Suggested artwork names
 
