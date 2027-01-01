@@ -12,6 +12,16 @@ final class ParentalGateTests: XCTestCase {
         return app
     }
 
+    func testPINPromptContrast() throws {
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+        device.appearance = .dark
+        let app = launch(["-gateMethod", "pin"])
+        XCTAssertTrue(app.secureTextFields["PIN"].waitForExistence(timeout: 5))
+        try app.performAccessibilityAudit(for: .contrast)
+    }
+
     func testWrongAnswerAsksAgainAndCancelReturnsToReady() {
         let app = launch(["-showHours", "YES"])
         app.buttons["36"].tap()

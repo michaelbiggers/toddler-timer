@@ -68,22 +68,30 @@ struct PINCheck: View {
                     if seconds > 0 {
                         Text(seconds == 1 ? "Too many attempts. Try again in 1 second." : "Too many attempts. Try again in \(seconds) seconds.")
                     } else {
-                        SecureField("PIN", text: $pin)
-                            .keyboardType(.numberPad)
-                            .textFieldStyle(.roundedBorder)
-                            .onChange(of: pin) { if !pin.isEmpty { incorrect = false } }
+                        let digits = pin.normalizedPIN
+                        SecureField(
+                            "PIN", text: $pin,
+                            prompt: Text("PIN").foregroundColor(.primary.opacity(0.8))
+                        )
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
+                        .onChange(of: pin) { if !pin.isEmpty { incorrect = false } }
                         if incorrect { Text("Incorrect PIN") }
-                        Button("Continue") {
-                            guard let digits = pin.normalizedPIN else { return }
+                        Button {
+                            guard let digits else { return }
                             if attempts.check(digits) {
                                 onSuccess()
                             } else {
                                 pin = ""
                                 incorrect = attempts.secondsLeft == 0
                             }
+                        } label: {
+                            Text("Continue")
+                                .foregroundStyle(digits == nil ? Color.primary.opacity(0.85) : .white)
                         }
-                        .disabled(pin.normalizedPIN == nil)
+                        .disabled(digits == nil)
                         .buttonStyle(.borderedProminent)
+                        .tint(Color.accentColor)
                     }
                 }
                 Button("Reset to Math Question") { resetting = true }
