@@ -14,6 +14,9 @@ final class ReadyLaunchTests: XCTestCase {
         app.openSettings()
 
         let policy = app.descendants(matching: .any).matching(identifier: "Privacy Policy").firstMatch
+        if !policy.exists || !policy.isHittable {
+            app.swipeUp()
+        }
         XCTAssertTrue(policy.waitForExistence(timeout: 5))
         XCTAssertTrue(policy.isHittable)
         policy.tap()
