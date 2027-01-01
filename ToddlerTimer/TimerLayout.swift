@@ -6,18 +6,18 @@ enum TimerPalette {
 }
 
 struct TimerBackdrop: View {
-    let asset: String
+    let image: Image
     let label: String
 
     var body: some View {
         GeometryReader { geometry in
-            Image(asset, label: Text(label))
+            image
                 .resizable()
+                .accessibilityLabel(Text(label))
                 .scaledToFill()
                 .frame(width: geometry.size.width, height: geometry.size.height)
                 .clipped()
         }
-        .ignoresSafeArea()
     }
 }
 
