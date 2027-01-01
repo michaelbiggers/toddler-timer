@@ -55,15 +55,12 @@ struct TimerScreen: View {
             }
         } panel: {
             if sample.phase == .ready {
-                VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, showHours: showHours, finale: selectedFinale, start: start) {
-                        customization = .finale
-                    }
-                    ArtworkSetupActions(
-                        customize: { customization = .image },
-                        shuffle: { artwork.shuffle(access: artworkStore.access) }
-                    )
-                }
+                ReadyPanel(
+                    duration: $configuredDuration, showHours: showHours, finale: selectedFinale,
+                    start: start, customizeFinale: { customization = .finale },
+                    customize: { customization = .image },
+                    shuffle: { artwork.shuffle(access: artworkStore.access) }
+                )
             } else {
                 SessionPanel(
                     sample: sample,
@@ -82,7 +79,14 @@ struct TimerScreen: View {
             if !showsFinaleInFront { finale }
         }
         .background {
-            TimerBackdrop(asset: background.asset, label: background.name)
+            GeometryReader { geometry in
+                TimerBackdrop(image: background.timerImage, label: background.name)
+                    .ignoresSafeArea()
+                    .sheet(item: $customization) { category in
+                        ArtworkCustomization(category: category, selection: artwork)
+                            .environment(\.timerFrame, TimerFrame(size: geometry.size, insets: geometry.safeAreaInsets))
+                    }
+            }
         }
         .overlay(alignment: .topTrailing) {
             if sample.phase == .ready {
@@ -103,9 +107,6 @@ struct TimerScreen: View {
             }
         }
         .tint(Color.accentColor)
-        .sheet(item: $customization) { category in
-            ArtworkCustomization(category: category, selection: artwork)
-        }
         .parentalGate(gate)
         .sheet(isPresented: $showingSettings) {
             TimerSettings(checkWhenOpeningSettings: $checkWhenOpeningSettings)
@@ -300,9 +301,18 @@ struct ReadyPanel: View {
     let finale: Celebration
     let start: () -> Void
     let customizeFinale: () -> Void
+    let customize: () -> Void
+    let shuffle: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        VStack(spacing: 12) {
+            controls
+            ArtworkSetupActions(customize: customize, shuffle: shuffle)
+        }
+    }
+
+    private var controls: some View {
         VStack(spacing: 8) {
             TimerHeading(title: "Set Timer")
 

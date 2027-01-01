@@ -31,7 +31,7 @@ enum ArtworkCollection: String, CaseIterable {
 }
 
 struct Artwork: Identifiable, Equatable {
-    enum Kind: String, CaseIterable, Identifiable {
+    enum Kind: String, Codable, CaseIterable, Identifiable {
         case image = "Image"
         case background = "Background"
 
@@ -56,7 +56,28 @@ struct Artwork: Identifiable, Equatable {
     let name: String
     let kind: Kind
 
-    let collection: ArtworkCollection
+    enum Origin: Equatable {
+        case bundled(ArtworkCollection)
+        case custom(UIImage)
+    }
+
+    let origin: Origin
+
+    init(asset: String, name: String, kind: Kind, origin: Origin) {
+        self.asset = asset
+        self.name = name
+        self.kind = kind
+        self.origin = origin
+    }
+
+    init(asset: String, name: String, kind: Kind, collection: ArtworkCollection) {
+        self.init(asset: asset, name: name, kind: kind, origin: .bundled(collection))
+    }
+
+    var customImage: UIImage? {
+        guard case .custom(let image) = origin else { return nil }
+        return image
+    }
 
     var id: String { asset }
 }
@@ -106,13 +127,16 @@ enum ArtworkCatalog {
 @Observable
 final class ArtworkSelection {
     private let preferences: UserDefaults
+    private(set) var library: CustomArtworkLibrary
     private(set) var image: Artwork
     private(set) var background: Artwork
 
     init(preferences: UserDefaults) {
         self.preferences = preferences
-        image = Self.restore(.image, from: preferences)
-        background = Self.restore(.background, from: preferences)
+        let library = CustomArtworkLibrary()
+        self.library = library
+        image = Self.restore(.image, from: preferences, library: library)
+        background = Self.restore(.background, from: preferences, library: library)
     }
 
     func selected(for kind: Artwork.Kind, access: ArtworkAccess) -> Artwork {
@@ -122,7 +146,8 @@ final class ArtworkSelection {
 
     func select(_ artwork: Artwork, access: ArtworkAccess) {
         guard access.permits(artwork),
-              ArtworkCatalog.choices(for: artwork.kind).contains(artwork) else { return }
+              ArtworkCatalog.choices(for: artwork.kind).contains(artwork)
+                || library.items(for: artwork.kind).contains(where: { $0.artwork == artwork }) else { return }
 
         switch artwork.kind {
         case .image: image = artwork
@@ -130,6 +155,26 @@ final class ArtworkSelection {
         }
 
         preferences.set(artwork.id, forKey: artwork.kind.preferenceKey)
+    }
+
+    func save(_ image: UIImage, name: String, kind: Artwork.Kind,
+              replacing original: CustomPiece?, access: ArtworkAccess) -> Bool {
+        guard library.save(image, name: name, kind: kind, replacing: original, access: access) else {
+            return false
+        }
+        if let original, selected(for: kind, access: access).id == original.id.uuidString,
+           let updated = library.items(for: kind).first(where: { $0.id == original.id }) {
+            select(updated.artwork, access: access)
+        }
+        return true
+    }
+
+    func delete(_ piece: CustomPiece, access: ArtworkAccess) throws {
+        try library.delete(piece)
+        let kind = piece.record.kind
+        if selected(for: kind, access: access).id == piece.id.uuidString {
+            select(kind.starter, access: access)
+        }
     }
 
     @discardableResult
@@ -163,8 +208,10 @@ final class ArtworkSelection {
         select(pair.background, access: access)
     }
 
-    private static func restore(_ kind: Artwork.Kind, from preferences: UserDefaults) -> Artwork {
+    private static func restore(_ kind: Artwork.Kind, from preferences: UserDefaults, library: CustomArtworkLibrary) -> Artwork {
         let savedID = preferences.string(forKey: kind.preferenceKey)
-        return ArtworkCatalog.choices(for: kind).first { $0.id == savedID } ?? kind.starter
+        return ArtworkCatalog.choices(for: kind).first { $0.id == savedID }
+            ?? library.items(for: kind).first { $0.id.uuidString == savedID }?.artwork
+            ?? kind.starter
     }
 }

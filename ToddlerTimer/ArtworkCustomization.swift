@@ -53,10 +53,12 @@ struct ArtworkCustomization: View {
         .sheet(item: $requestedArtwork, onDismiss: {
             showingRestoreResult = restoreResult != nil
         }) { artwork in
-            ArtworkPaywall(collection: artwork.collection) {
-                selection.select(artwork, access: artworkStore.access)
-            } restored: { result in
-                restoreResult = result
+            if case .bundled(let collection) = artwork.origin {
+                ArtworkPaywall(collection: collection) {
+                    selection.select(artwork, access: artworkStore.access)
+                } restored: { result in
+                    restoreResult = result
+                }
             }
         }
         .alert("Collections", isPresented: $showingRestoreResult, presenting: restoreResult) { _ in
@@ -67,11 +69,22 @@ struct ArtworkCustomization: View {
     }
 
     private func artworkChoices(for kind: Artwork.Kind) -> some View {
-        ScrollView {
-            artworkGrid(for: kind)
-                .padding(20)
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    CustomArtworkSection(kind: kind, columns: columns, selection: selection)
+                    Divider()
+                    artworkGrid(for: kind)
+                }
+                    .padding(20)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+            }
+            .onChange(of: selection.library.items(for: kind).map(\.record.file)) { old, current in
+                if let saved = current.first(where: { !old.contains($0) }) {
+                    proxy.scrollTo(saved, anchor: .center)
+                }
+            }
         }
         .scrollBounceBehavior(.basedOnSize)
     }
@@ -141,7 +154,7 @@ private struct ArtworkTile: View {
     var body: some View {
         Button(action: select) {
             VStack(spacing: 8) {
-                thumbnail
+                ArtworkThumbnail(artwork: artwork, isSelected: isSelected, isLocked: isLocked)
                 Text(artwork.name)
                     .font(.fredokaSecondary(size: 12, relativeTo: .caption))
                     .multilineTextAlignment(.center)
@@ -154,9 +167,14 @@ private struct ArtworkTile: View {
         .accessibilityLabel(isLocked ? Text("\(artwork.name), Locked") : Text(artwork.name))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
+}
 
-    @ViewBuilder
-    private var thumbnail: some View {
+struct ArtworkThumbnail: View {
+    let artwork: Artwork
+    let isSelected: Bool
+    let isLocked: Bool
+
+    var body: some View {
         switch artwork.kind {
         case .image: thumbnail(aspectRatio: 1, shape: Circle())
         case .background: thumbnail(aspectRatio: 5.0 / 6, shape: RoundedRectangle(cornerRadius: 16))
@@ -168,8 +186,9 @@ private struct ArtworkTile: View {
             .aspectRatio(aspectRatio, contentMode: .fit)
             .overlay {
                 GeometryReader { geometry in
-                    Image(decorative: artwork.asset)
+                    artwork.timerImage
                         .resizable()
+                        .accessibilityHidden(true)
                         .scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .clipShape(shape)
