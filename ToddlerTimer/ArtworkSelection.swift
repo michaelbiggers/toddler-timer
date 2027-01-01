@@ -157,16 +157,15 @@ final class ArtworkSelection {
         preferences.set(artwork.id, forKey: artwork.kind.preferenceKey)
     }
 
-    func save(_ image: UIImage, name: String, kind: Artwork.Kind,
-              replacing original: CustomPiece?, access: ArtworkAccess) -> Bool {
-        guard library.save(image, name: name, kind: kind, replacing: original, access: access) else {
-            return false
+    func save(_ image: UIImage, name: String, kind: Artwork.Kind, access: ArtworkAccess) -> Bool {
+        library.save(image, name: name, kind: kind, access: access)
+    }
+
+    func rename(_ piece: CustomPiece, to name: String, access: ArtworkAccess) throws {
+        let renamed = try library.rename(piece, to: name)
+        if selected(for: renamed.kind, access: access).id == renamed.id {
+            select(renamed, access: access)
         }
-        if let original, selected(for: kind, access: access).id == original.id.uuidString,
-           let updated = library.items(for: kind).first(where: { $0.id == original.id }) {
-            select(updated.artwork, access: access)
-        }
-        return true
     }
 
     func delete(_ piece: CustomPiece, access: ArtworkAccess) throws {

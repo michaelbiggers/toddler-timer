@@ -68,20 +68,35 @@ final class ArtworkNameTests: XCTestCase {
         }
     }
 
-    func testImmediateSaveReplacementUsesNumberedFallbackEvenAfterLateResponse() {
-        let app = customize("late", generation: true)
-        app.buttons["Generate Image"].tapWhenReady()
-        expectName("Little Fox", in: app)
-        app.buttons["Save"].tap()
-        app.buttons["Little Fox"].press(forDuration: 1)
-        app.buttons["Edit"].tap()
-        app.buttons["72"].tap()
+    func testCreationAndRenameEnforceNameLimit() {
+        let app = customize("failure", generation: true)
         app.buttons["Choose Photo"].tapWhenReady()
-        XCTAssertEqual(app.textFields["Name"].value as? String, "Custom portrait 1")
-        app.buttons["Save Replacement"].tap()
-        waitForLateResponse()
-        XCTAssertTrue(app.buttons["Custom portrait 1"].exists)
-        XCTAssertFalse(app.buttons["Sunny Field"].exists)
+        let field = app.textFields["Name"]
+        field.tapWhenReady()
+        field.typeText(" 123456789")
+        let full = "Custom portrait 1 123456"
+        expectName(full, in: app)
+        XCTAssertTrue(app.staticTexts["24 of 24 characters"].exists)
+        app.buttons["Save"].tap()
+        app.buttons[full].press(forDuration: 1)
+        XCTAssertFalse(app.buttons["Edit"].exists)
+        app.buttons["Rename"].tap()
+        app.buttons["72"].tap()
+        expectName(full, in: app)
+        XCTAssertFalse(app.buttons["Choose Photo"].exists)
+        XCTAssertFalse(app.buttons["Generate Image"].exists)
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        field.tapWhenReady()
+        field.typeText("7")
+        expectName(full, in: app)
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(app.staticTexts["23 of 24 characters"].exists)
+        field.typeText("89")
+        let renamed = "Custom portrait 1 123458"
+        expectName(renamed, in: app)
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons[renamed].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons[full].exists)
     }
 
     func testImmediateSaveKeepsFallbackWhenSuggestionFailsOrFinishesLate() {

@@ -4,7 +4,6 @@ import SwiftUI
 
 struct CustomArtworkEditor: View {
     let kind: Artwork.Kind
-    let replacement: CustomPiece?
     let number: Int
     let portrait: Artwork
     let save: (UIImage, String) -> Bool
@@ -32,7 +31,6 @@ struct CustomArtworkEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    if let replacement { Text("Replacing \(replacement.name)") }
                     if let candidate {
                         if kind == .background {
                             BackgroundPreview(candidate: candidate, portrait: portrait)
@@ -51,8 +49,7 @@ struct CustomArtworkEditor: View {
                                 .accessibilityLabel("Portrait preview")
                                 .accessibilityAddTraits(.isImage)
                         }
-                        TextField("Name", text: Binding(get: { name }, set: { manualName = $0 }))
-                            .textFieldStyle(.roundedBorder)
+                        ArtworkNameField(text: Binding(get: { name }, set: { manualName = $0 }))
                         if savedName != name {
                             Text("Will save as “\(savedName)”")
                         }
@@ -83,7 +80,7 @@ struct CustomArtworkEditor: View {
             .toolbar {
                 if let candidate {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(replacement == nil ? "Save" : "Save Replacement") {
+                        Button("Save") {
                             if save(candidate, savedName) {
                                 previewID = nil
                                 dismiss()

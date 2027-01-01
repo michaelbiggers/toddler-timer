@@ -2,6 +2,12 @@ import FoundationModels
 import UIKit
 
 enum ArtworkName {
+    static let limit = 24
+
+    static func isValid(_ name: String) -> Bool {
+        !name.isEmpty && name.count <= limit && !name.contains(where: \.isNewline)
+    }
+
     static func suggestion(for image: UIImage) async -> String? {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -25,11 +31,11 @@ enum ArtworkName {
               let picture = CIImage(image: image, options: [.applyOrientationProperty: true]) else { return nil }
         let session = LanguageModelSession(model: SystemLanguageModel.default)
         let response = try? await session.respond {
-            "Give this picture a child-friendly descriptive title of one to three words. Return only the title without quotes."
+            "Give this picture a child-friendly descriptive title of one to three words, at most \(limit) characters. Return only the title without quotes."
             Attachment(picture)
         }
         guard let title = response?.content.trimmingCharacters(in: .whitespacesAndNewlines),
-              !title.isEmpty, title.count <= 40, !title.contains(where: \.isNewline) else { return nil }
+              isValid(title) else { return nil }
         return title
     }
 }

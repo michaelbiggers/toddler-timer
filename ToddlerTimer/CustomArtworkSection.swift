@@ -9,7 +9,7 @@ struct CustomArtworkSection: View {
     @State private var pendingDeletion: CustomPiece?
     @State private var deletionFailed = false
     @State private var editing = false
-    @State private var replacement: CustomPiece?
+    @State private var renaming: CustomPiece?
     @State private var offer = false
     @State private var unlocked = false
     @State private var restoreResult: RestoreResult?
@@ -19,10 +19,6 @@ struct CustomArtworkSection: View {
 
     private var classic: Bool { store.access.owned.contains(.classic) }
     private var limit: Int { store.access.customLimit }
-
-    private var number: Int {
-        (pieces.firstIndex { $0.id == replacement?.id } ?? pieces.count) + 1
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -40,7 +36,7 @@ struct CustomArtworkSection: View {
                     tile(piece).id(piece.revision)
                 }
                 if !selection.library.incomplete && pieces.count < limit {
-                    action("Add", symbol: "plus") { start(nil) }
+                    action("Add", symbol: "plus") { editing = true }
                     ForEach(0..<(limit - pieces.count - 1), id: \.self) { _ in
                         Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [5]))
                             .aspectRatio(1, contentMode: .fit)
@@ -85,9 +81,14 @@ struct CustomArtworkSection: View {
         } message: { result in
             Text(result.message)
         }
-        .sheet(isPresented: $editing, onDismiss: { replacement = nil }) {
+        .sheet(item: $renaming) { piece in
+            RenameArtwork(piece: piece) { name in
+                try selection.rename(piece, to: name, access: store.access)
+            }
+        }
+        .sheet(isPresented: $editing) {
             CustomArtworkEditor(
-                kind: kind, replacement: replacement, number: number,
+                kind: kind, number: pieces.count + 1,
                 portrait: selection.selected(for: .image, access: store.access), save: save
             )
         }
@@ -95,7 +96,7 @@ struct CustomArtworkSection: View {
 
     private func continueAfterUpgrade() {
         defer { unlocked = false }
-        if unlocked && classic && pieces.count < limit { start(nil) }
+        if unlocked && classic && pieces.count < limit { editing = true }
     }
 
     private var upgrade: some View {
@@ -141,10 +142,8 @@ struct CustomArtworkSection: View {
 
     @ViewBuilder
     private func availableManagementActions(_ piece: CustomPiece) -> some View {
-        if pieces.count <= limit {
-            Button("Edit") {
-                gate.request(requiresCheck: true) { start(piece) }
-            }
+        Button("Rename") {
+            gate.request(requiresCheck: true) { renaming = piece }
         }
         Button("Delete", role: .destructive) {
             guard pendingDeletion == nil else { return }
@@ -152,13 +151,7 @@ struct CustomArtworkSection: View {
         }
     }
 
-    private func start(_ piece: CustomPiece?) {
-        guard pieces.count < limit || (piece != nil && pieces.count == limit) else { return }
-        replacement = piece
-        editing = true
-    }
-
     private func save(_ image: UIImage, _ name: String) -> Bool {
-        selection.save(image, name: name, kind: kind, replacing: replacement, access: store.access)
+        selection.save(image, name: name, kind: kind, access: store.access)
     }
 }

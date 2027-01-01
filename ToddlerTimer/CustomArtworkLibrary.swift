@@ -4,7 +4,7 @@ struct CustomPiece: Identifiable {
     struct Record: Codable {
         let id: UUID
         let kind: Artwork.Kind
-        let name: String
+        var name: String
         let file: UUID
 
         func url(in directory: URL) -> URL {
@@ -12,7 +12,7 @@ struct CustomPiece: Identifiable {
         }
     }
 
-    let record: Record
+    var record: Record
     let image: UIImage
 
     var id: UUID { record.id }
@@ -66,7 +66,7 @@ struct CustomArtworkLibrary {
         }
     }
 
-    // Retry interrupted replacements and deletions only with a complete, committed index.
+    // Retry interrupted saves and deletions only with a complete, committed index.
     private mutating func cleanUnreferencedImages() {
         let manager = FileManager.default
         let retained = Set(pieces.map(\.revision))
@@ -92,29 +92,23 @@ struct CustomArtworkLibrary {
         pieces.filter { $0.record.kind == kind }
     }
 
-    mutating func save(_ image: UIImage, name: String, kind: Artwork.Kind,
-                       replacing original: CustomPiece?, access: ArtworkAccess) -> Bool {
-        let count = items(for: kind).count
-        let position: Int
-        if let original {
-            guard count <= access.customLimit, original.record.kind == kind,
-                  let index = pieces.firstIndex(where: { $0.revision == original.revision }) else { return false }
-            position = index
-        } else {
-            guard count < access.customLimit else { return false }
-            position = pieces.endIndex
+    mutating func rename(_ piece: CustomPiece, to name: String) throws -> Artwork {
+        guard ArtworkName.isValid(name),
+              let index = pieces.firstIndex(where: { $0.id == piece.id }) else {
+            throw CocoaError(.fileWriteUnknown)
         }
-        guard !incomplete,
-              let data = timerCopy(image, kind: kind), let approved = UIImage(data: data) else { return false }
-        let record = CustomPiece.Record(id: original?.id ?? UUID(), kind: kind, name: name, file: UUID())
-        let file = record.url(in: directory)
         var updated = pieces
-        let replacement = CustomPiece(record: record, image: approved)
-        if original == nil {
-            updated.append(replacement)
-        } else {
-            updated[position] = replacement
-        }
+        updated[index].record.name = name
+        try commit(updated)
+        return updated[index].artwork
+    }
+
+    mutating func save(_ image: UIImage, name: String, kind: Artwork.Kind, access: ArtworkAccess) -> Bool {
+        guard !incomplete, items(for: kind).count < access.customLimit, ArtworkName.isValid(name),
+              let data = timerCopy(image, kind: kind), let approved = UIImage(data: data) else { return false }
+        let record = CustomPiece.Record(id: UUID(), kind: kind, name: name, file: UUID())
+        let file = record.url(in: directory)
+        let updated = pieces + [CustomPiece(record: record, image: approved)]
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: file, options: .atomic)

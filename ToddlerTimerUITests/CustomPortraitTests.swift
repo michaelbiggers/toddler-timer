@@ -79,7 +79,7 @@ final class CustomPortraitTests: XCTestCase {
         }
     }
 
-    func testClassicPositionsFillInOrderAndAllowEditingAtCapacity() {
+    func testClassicPositionsFillInOrderAndAllowRenamingAtCapacity() {
         let app = launchCustomArtwork(["-UITestOwnedCollections", "classic"])
         for n in 1...8 {
             let add = app.buttons["Add"]
@@ -99,10 +99,10 @@ final class CustomPortraitTests: XCTestCase {
         app.buttons["Character"].tap()
         app.buttons["Custom portrait 2"].tap()
         app.buttons["Custom portrait 1"].press(forDuration: 1)
-        app.buttons["Edit"].tap()
+        app.buttons["Rename"].tap()
         app.buttons["42"].tap()
-        XCTAssertTrue(app.staticTexts["Replacing Custom portrait 1"].waitForExistence(timeout: 5))
-        app.buttons["Choose Photo"].tapWhenReady()
+        app.textFields["Name"].tapWhenReady()
+        app.textFields["Name"].typeText(" No")
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Custom portrait 2"].isSelected)
         XCTAssertTrue(app.buttons["Custom portrait 1"].exists)
@@ -111,13 +111,11 @@ final class CustomPortraitTests: XCTestCase {
             let item = app.buttons[name]
             let position = item.frame.midX
             item.press(forDuration: 1)
-            app.buttons["Edit"].tap()
+            app.buttons["Rename"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tapWhenReady()
-            app.buttons["Choose Different Photo"].tapWhenReady()
             app.textFields["Name"].tapWhenReady()
             app.textFields["Name"].typeText(" New")
-            app.buttons["Save Replacement"].tap()
+            app.buttons["Save"].tap()
             let changed = app.buttons[name + " New"]
             XCTAssertTrue(changed.waitForExistence(timeout: 5))
             XCTAssertEqual(changed.frame.midX, position, accuracy: 1)
@@ -256,7 +254,7 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertTrue(remaining.isSelected)
         XCTAssertLessThan(remaining.frame.midX, upgrade.frame.midX)
         remaining.press(forDuration: 1)
-        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Rename"].waitForExistence(timeout: 5))
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
         delete("Custom portrait 2", in: app, answer: "72")
         XCTAssertTrue(app.buttons["Add"].exists)
@@ -304,7 +302,7 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertTrue(first.isSelected)
         first.press(forDuration: 1)
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Edit"].exists)
+        XCTAssertTrue(app.buttons["Rename"].exists)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
         upgrade.tap()
         app.buttons["42"].tap()

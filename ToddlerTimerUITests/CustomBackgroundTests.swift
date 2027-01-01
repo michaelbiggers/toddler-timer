@@ -46,7 +46,7 @@ final class CustomBackgroundTests: XCTestCase {
         XCTAssertTrue(app.images["Meadow"].exists)
     }
 
-    func testMixedSourcesFillClassicSlotsAndReplaceInPlace() {
+    func testMixedSourcesFillClassicSlotsAndRenameInPlace() {
         let app = launchCustomArtwork(["-UITestOwnedCollections", "classic", "-UITestImagePlayground"])
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
@@ -77,16 +77,17 @@ final class CustomBackgroundTests: XCTestCase {
             let item = app.buttons[name]
             let position = item.frame.midX
             item.press(forDuration: 1)
-            app.buttons["Edit"].tap()
+            app.buttons["Rename"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tapWhenReady()
+            XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.textFields["Name"].value as? String, name)
             if cancel {
                 app.buttons["Cancel"].tap()
                 XCTAssertTrue(item.isSelected)
             } else {
                 app.textFields["Name"].tapWhenReady()
                 app.textFields["Name"].typeText(" New")
-                app.buttons["Save Replacement"].tap()
+                app.buttons["Save"].tap()
                 let changed = app.buttons[name + " New"]
                 XCTAssertTrue(changed.waitForExistence(timeout: 5))
                 XCTAssertEqual(changed.frame.midX, position, accuracy: 1)
@@ -127,7 +128,7 @@ final class CustomBackgroundTests: XCTestCase {
         XCTAssertTrue(first.isSelected)
         first.press(forDuration: 1)
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Edit"].exists)
+        XCTAssertTrue(app.buttons["Rename"].exists)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
         upgrade.tap()
         XCTAssertFalse(app.buttons["Restore purchases"].exists)
