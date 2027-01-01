@@ -57,7 +57,7 @@ Use one shared 10-second skip interval that a future Settings preference can sup
 
 ### Timer Behavior
 
-Open Settings only from setup. Group these preferences under **Timer Behavior**. Use native toggles and a native picker for placement. Put the helper text directly below each of the first two labels. Save all four choices on the device across launches and preserve any existing reduced-motion choice. Future shortcut and skip preferences belong here. Keep parental gates separate.
+Open Settings only from setup. Group these preferences under **Timer Behavior**. Use native toggles and a native picker for placement. Put the helper text directly below each of the first two labels. Save these choices on the device across launches and preserve any existing reduced-motion choice. Future shortcut and skip preferences belong here. Keep parental gates separate.
 
 | Setting | Default | Helper text |
 | --- | --- | --- |
@@ -65,6 +65,9 @@ Open Settings only from setup. Group these preferences under **Timer Behavior**.
 | Play Finale on Stop | Off | Show the finale when you stop early. |
 | Finale Placement | In Front | |
 | Reduce Finale Motion | Off | |
+| Include custom images in Shuffle | Off | |
+
+Show **Include custom images in Shuffle** to every family, even with no saved custom artwork. Leave it off for new and existing users until they enable it. Follow the usual Settings entry rule with no extra caregiver check. Changing the toggle affects the next Shuffle and leaves the current selection in place.
 
 With **Show Hours** off, show only Minutes and Seconds. Turning it on adds Hours. Turning it off clears the hours from the saved duration and keeps minutes and seconds. Turning it back on starts the Hours wheel at zero. Start always uses the duration shown.
 
@@ -91,7 +94,7 @@ From setup, tapping the portrait opens Customize on **Character**. Tapping the e
 - **Character.** Show bundled illustrations and saved custom portraits cropped to the portrait circle.
 - **Background.** Show scene-shaped thumbnails so a caregiver can judge the backdrop. Retain the current portrait when previewing a scene.
 - **Finale.** Offer party, award, music, dance, magic, heart, and holiday emoji, with 🎀 as the default. Each tile displays just the emoji and its selection indicator. Give the emoji a VoiceOver name. Show a brief preview at the bottom of the sheet so it stays visible while the grid scrolls. At zero, drop the selected emoji from the top of the scene like rain. Stagger the drops across the width for about four seconds. Keep controls responsive throughout, then clear the drops. Again or Done clears the effect immediately. Use this same falling animation for every finale emoji.
-- **Shuffle.** Randomize the character and background independently across all available built-in artwork, including seasonal artwork year-round. Exclude custom artwork. Keep duration and finale. Apply and save the new pair immediately. The updated artwork is the feedback. Omit the shuffle notice and Undo action.
+- **Shuffle.** Use all available built-in characters and backgrounds, including seasonal artwork year-round. When **Include custom images in Shuffle** is on, add saved custom portraits to the characters and saved custom backgrounds to the backgrounds. Give every possible pair equal weight except the exact current pair, which cannot repeat. Either half may repeat. If no alternative exists, keep the current pair. Keep duration and finale. Apply and save the new pair immediately. The updated artwork is the feedback. Omit the shuffle notice and Undo action.
 
 Save the configured duration in whole seconds and the selected portrait and background identifiers in device-local preferences as soon as they change, including after Shuffle. On relaunch, restore those values before showing setup. Save the chosen finale and reduced-motion preference alongside them. On first launch, use the puppy, orchard, two minutes, and 🎀. If an asset is unavailable, fall back to its starter default. A session’s remaining time is separate from the configured duration. Use original or licensed illustrations for the shipped collection.
 
@@ -107,7 +110,9 @@ Offer **Choose Photo** and, when available, **Generate Image**. A photo from Pho
 
 Both sources use the same preview. Show a portrait in the timer’s circular crop and a background behind the timer. Use the timer’s automatic framing for photos and let the caregiver choose a different photo before saving. Prefill an editable numbered name such as “Custom portrait 1” or “Custom background 1” and enable Save immediately. When supported, request a short name from the finished image on device. Apply it only while the preview is open and the caregiver has not edited the name. Save commits the displayed name as the artwork’s VoiceOver label.
 
-**Save** adds the approved artwork to the first empty slot after the existing artwork and returns to the section with the new item visible. The current timer selection stays in place. **Save Replacement** updates the named item in place. If it was selected, the timer shows the replacement and keeps its other artwork. Canceling leaves the original artwork and selection in place. Shuffle draws only from the available built-in collection.
+**Save** adds the approved artwork to the first empty slot after the existing artwork and returns to the section with the new item visible. The current timer selection stays in place. **Save Replacement** updates the named item in place. If it was selected, the timer shows the replacement and keeps its other artwork. Canceling leaves the original artwork and selection in place.
+
+With **Include custom images in Shuffle** on, each Shuffle uses all custom artwork available for manual selection, including photos and generated images retained after loss of Classic access. Saves and deletions take effect on the next Shuffle. If either section is empty, use built-in artwork for that side.
 
 Keep Delete in the item’s management actions. Require a separate caregiver check and confirm the item by name. When an item is deleted, move later items forward so the empty slots follow the filled ones. Other items keep their relative order and any selection survives that move. When deleting the selected artwork, restore Puppy for a portrait or Orchard for a background and preserve the other selection.
 
@@ -185,4 +190,6 @@ Keep the timer readable at arm’s length. Use large labeled controls, generous 
 15. **Future update.** Revoke Classic access with several custom portraits and zero custom backgrounds. Verify the portrait section shows only **Upgrade** above the saved artwork row, the portraits stay selectable and deletable, and replacement is unavailable there. Verify the background section shows **Add** alone and accepts a save. Delete down to one portrait and verify it appears beside **Upgrade** and can be replaced. Delete the last portrait and verify only **Add** remains.
 16. Check Fredoka on the native duration wheels and the lighter text in Settings. Watch the clock count from 2:11 to 2:08. Verify the minutes digit and colon stay in place and VoiceOver reads one duration. At a large text size, check that 23:59:59 fits on one line and the controls remain readable.
 17. On first launch, check that only Minutes and Seconds appear. Enable Show Hours, set 1:15:30, then disable it before starting. Verify the picker and the next countdown both show 15:30. Repeat with 1:00:00 and verify 0:00 with Start disabled. Re-enable Show Hours and verify zero hours.
-18. Change all four Timer Behavior preferences and relaunch. Verify that the settings and their effects persist. With motion reduced, check that the still emoji leave text and buttons clear in both placements.
+18. Change all Timer Behavior preferences and relaunch. Verify that the settings and their effects persist. With motion reduced, check that the still emoji leave text and buttons clear in both placements.
+19. **Future update.** With an empty library and free access, verify **Include custom images in Shuffle** is off below **Reduce Finale Motion** with no helper text. Turn it on without another check, relaunch and verify it stays on. Shuffle with no saved artwork, then save a portrait and verify it can appear with a built-in background. Save a custom background and verify both custom items can appear together.
+20. **Future update.** Turn the toggle off with a custom pair selected. Verify the pair survives relaunch and the next Shuffle selects two built-in items. Turn it back on and verify saved items remain eligible after Classic access ends. Delete an item and verify it no longer appears in Shuffle.
