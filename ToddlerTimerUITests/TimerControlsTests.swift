@@ -32,7 +32,7 @@ final class TimerControlsTests: XCTestCase {
 
         func toggleHours() {
             app.openSettings()
-            app.switches["Show Hours"].coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            tapSwitch(app.switches["Show Hours"])
             app.buttons["Close"].tap()
         }
 
@@ -111,10 +111,9 @@ final class TimerControlsTests: XCTestCase {
         let app = makeApp()
         app.launch()
         app.openSettings()
-        let toggle = CGVector(dx: 0.95, dy: 0.5)
         let edit = app.buttons["Edit Presets"]
         let visibility = app.switches["Show Presets"]
-        app.switches["Show Hours"].coordinate(withNormalizedOffset: toggle).tap()
+        tapSwitch(app.switches["Show Hours"])
         edit.tap()
 
         func replace(_ position: Int, minutes: String, seconds: String) {
@@ -130,15 +129,15 @@ final class TimerControlsTests: XCTestCase {
         replace(3, minutes: "0", seconds: "1")
         replace(4, minutes: "1", seconds: "5")
         app.navigationBars.buttons.firstMatch.tap()
-        app.switches["Show Hours"].coordinate(withNormalizedOffset: toggle).tap()
-        visibility.coordinate(withNormalizedOffset: toggle).tap()
+        tapSwitch(app.switches["Show Hours"])
+        tapSwitch(visibility)
         XCTAssertFalse(edit.exists)
         app.terminate()
         app.launch()
         XCTAssertFalse(app.buttons["59:59"].exists)
         app.openSettings()
         XCTAssertFalse(edit.exists)
-        visibility.coordinate(withNormalizedOffset: toggle).tap()
+        tapSwitch(visibility)
         edit.tap()
         XCTAssertEqual(app.buttons["Preset 1"].value as? String, "59 minutes, 59 seconds")
         XCTAssertEqual(app.buttons["Preset 2"].value as? String, "1 second")
@@ -146,9 +145,16 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(app.buttons["Preset 4"].value as? String, "1 minute, 5 seconds")
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Close"].tap()
-        XCTAssertEqual(app.buttons["59:59"].label, "59 minutes, 59 seconds")
-        XCTAssertEqual(app.buttons.matching(identifier: "1 sec").count, 2)
-        XCTAssertEqual(app.buttons["1:05"].label, "1 minute, 5 seconds")
+        let titles = ["59:59", "1 sec", "1 sec", "1:05"]
+        let buttons = app.buttons.matching(NSPredicate(format: "identifier IN %@", titles))
+            .allElementsBoundByAccessibilityElement
+        XCTAssertEqual(buttons.map(\.identifier), titles)
+        XCTAssertEqual(buttons.map(\.label), ["59 minutes, 59 seconds", "1 second", "1 second", "1 minute, 5 seconds"])
+    }
+
+    @MainActor
+    private func tapSwitch(_ control: XCUIElement) {
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     }
 
     @MainActor
@@ -245,7 +251,6 @@ final class TimerControlsTests: XCTestCase {
         app.launch()
         let presets = defaultPresetButtons(in: app)
         let showPresets = app.switches["Show Presets"]
-        let switchPosition = CGVector(dx: 0.95, dy: 0.5)
 
         func assertConfiguredTimer() {
             XCTAssertTrue(app.staticTexts["Hours"].exists)
@@ -258,7 +263,7 @@ final class TimerControlsTests: XCTestCase {
         app.openSettings()
         XCTAssertEqual(showPresets.value as? String, "1")
         XCTAssertTrue(app.staticTexts["Show quick-set times above the timer."].exists)
-        app.switches["Show Hours"].coordinate(withNormalizedOffset: switchPosition).tap()
+        tapSwitch(app.switches["Show Hours"])
         app.buttons["Close"].tap()
 
         // Existing timer preferences with no saved preset choice.
@@ -268,7 +273,7 @@ final class TimerControlsTests: XCTestCase {
         assertDefaultPresetOrder(in: app)
         app.openSettings()
         XCTAssertEqual(showPresets.value as? String, "1")
-        showPresets.coordinate(withNormalizedOffset: switchPosition).tap()
+        tapSwitch(showPresets)
         app.buttons["Close"].tap()
         assertConfiguredTimer()
         XCTAssertTrue(presets.allSatisfy { !$0.exists })
@@ -279,7 +284,7 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertTrue(presets.allSatisfy { !$0.exists })
         app.openSettings()
         XCTAssertEqual(showPresets.value as? String, "0")
-        showPresets.coordinate(withNormalizedOffset: switchPosition).tap()
+        tapSwitch(showPresets)
         app.buttons["Close"].tap()
         assertDefaultPresetOrder(in: app)
         assertConfiguredTimer()
@@ -293,7 +298,7 @@ final class TimerControlsTests: XCTestCase {
         let showHours = app.switches["Show Hours"]
         XCTAssertEqual(showHours.value as? String, "0")
         XCTAssertTrue(app.staticTexts["Set timers for 1 hour or more."].exists)
-        showHours.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        tapSwitch(showHours)
         app.buttons["Close"].tap()
         let hours = app.pickerWheels.element(boundBy: 0)
         let minutes = app.pickerWheels.element(boundBy: 1)

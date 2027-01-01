@@ -36,6 +36,7 @@ struct TimerPresets: RawRepresentable, Equatable {
 
 struct PresetSettings: View {
     @AppStorage("timerPresets") private var presets = TimerPresets()
+    private let defaults = TimerPresets()
     @State private var confirmingReset = false
 
     var body: some View {
@@ -57,17 +58,23 @@ struct PresetSettings: View {
                 Button("Reset to Defaults", role: .destructive) {
                     confirmingReset = true
                 }
-                .disabled(presets == TimerPresets())
+                .disabled(presets == defaults)
                 .alert("Reset Presets?", isPresented: $confirmingReset) {
-                    Button("Reset", role: .destructive) { presets = TimerPresets() }
+                    Button("Reset", role: .destructive) { presets = defaults }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("This replaces all four presets with 10 sec, 1 min, 2 min and 5 min.")
+                    let times = defaults.seconds.indices.map { defaults.title(at: $0) }
+                    Text("This replaces all four presets with \(times.formatted(.list(type: .and))).")
                 }
             }
         }
         .font(.fredokaRegular)
         .navigationTitle("Edit Presets")
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Edit Presets").font(.fredokaRegular)
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -87,14 +94,19 @@ private struct PresetEditor: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(name).font(.fredokaRegular)
+            }
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
+                    .font(.fredokaRegular)
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
                     save(duration)
                     dismiss()
                 }
+                .font(.fredokaRegular)
                 .disabled(!TimerPresets.allowedSeconds.contains(duration))
             }
         }
