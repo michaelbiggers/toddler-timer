@@ -14,6 +14,10 @@ The circular view of the selected **character** that the countdown gradually rev
 The visual effect that marks the end of a countdown using the caregiver’s chosen emoji.
 _Avoid_: Celebration, reaction
 
+**Preset**:
+A saved duration a caregiver can select during timer setup. The caregiver can fine-tune the selected duration without changing the preset.
+_Avoid_: Shortcut
+
 **Skip interval**:
 The requested change in remaining countdown time for a single skip, in either direction.
 

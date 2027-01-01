@@ -47,7 +47,11 @@ A skip jumps directly to the cue, if any, for the resulting remaining time. A cu
 
 Label the setup panel **Set Timer**. Make the Start button taller and narrower and enlarge its text. Show the selected finale emoji below Start. Show the icon-only Settings button in the top-right corner only during setup. Keep Customize and Shuffle side by side when they fit.
 
-Above the native duration pickers, show four presets labeled **10 sec**, **1 min**, **2 min**, and **5 min**. Leave extra space between the presets and the picker labels. Tapping a preset updates the pickers and saves the configured duration. The caregiver can fine-tune it before tapping Start. Set durations in whole seconds. Start is disabled at zero. Display minutes and zero-padded seconds during a session, adding hours when needed. Keep the configured duration and artwork when the session ends.
+By default, show four presets above the native duration pickers in this order — **10 sec**, **1 min**, **2 min**, and **5 min**. Leave extra space between the presets and the picker labels. When hidden, remove the buttons and their extra spacing.
+
+Label durations under a minute in seconds and whole minutes in minutes. For mixed durations use minutes and two-digit seconds, such as **1:30**. Have VoiceOver read the full duration. Use four columns when the labels fit and two at accessibility text sizes or whenever four would truncate a label.
+
+Tapping a preset updates the pickers and saves the configured duration without starting the countdown or changing the preset. The caregiver can fine-tune it before tapping Start. Set durations in whole seconds. Start is disabled at zero. Display minutes and zero-padded seconds during a session, adding hours when needed. Keep the configured duration and artwork when the session ends.
 
 Omit both Running and Paused headings. Use the freed space to enlarge the portrait slightly. Keep the portrait and clock in place when pausing or resuming. Use native SF Symbols for Pause, Resume (Play), Stop, Again, and Done. Keep the existing button hierarchy and colors, generous touch targets, and VoiceOver action names.
 
@@ -57,14 +61,22 @@ Use one shared 10-second skip interval that a future Settings preference can sup
 
 ### Timer Behavior
 
-Open Settings only from setup. Group these preferences under **Timer Behavior**. Use native toggles and a native picker for placement. Put the helper text directly below each of the first two labels. Save all four choices on the device across launches and preserve any existing reduced-motion choice. Future shortcut and skip preferences belong here. Keep parental gates separate.
+Open Settings only from setup. Group these preferences under **Timer Behavior**. Use native toggles and a native picker for placement. Put helper text directly below the corresponding label. Save these preferences and all four preset durations on the device across launches. Preserve existing preferences on upgrade. Future skip preferences belong here. Keep parental gates separate.
 
 | Setting | Default | Helper text |
 | --- | --- | --- |
 | Show Hours | Off | Set timers for 1 hour or more. |
+| Show Presets | On | Show quick-set times above the timer. |
+| Edit Presets | | |
 | Play Finale on Stop | Off | Show the finale when you stop early. |
 | Finale Placement | In Front | |
 | Reduce Finale Motion | Off | |
+
+Preset customization is free for everyone. Show **Edit Presets** directly below **Show Presets** only while the toggle is on. Turning it off keeps all saved presets. New and existing users start with presets visible and the four default times until they change them.
+
+Edit presets only in Settings. Open **Edit Presets** to show **Preset 1** through **Preset 4** with their current durations in setup order. Tap a row to open native Minutes and Seconds wheels set to its saved value, regardless of **Show Hours**. Allow 1 second through 59 minutes 59 seconds. Disable **Save** at zero. Save changes only the selected position. **Cancel** discards edits. Allow duplicates and keep positions fixed without sorting or drag handles.
+
+Below the rows, offer **Reset to Defaults**. Disable it when all four positions match their defaults. Ask for confirmation in a native dialog before restoring the original times in order. Editing, resetting or hiding presets leaves the configured duration alone. Reset preserves visibility.
 
 With **Show Hours** off, show only Minutes and Seconds. Turning it on adds Hours. Turning it off clears the hours from the saved duration and keeps minutes and seconds. Turning it back on starts the Hours wheel at zero. Start always uses the duration shown.
 
@@ -185,4 +197,7 @@ Keep the timer readable at arm’s length. Use large labeled controls, generous 
 15. **Future update.** Revoke Classic access with several custom portraits and zero custom backgrounds. Verify the portrait section shows only **Upgrade** above the saved artwork row, and the portraits stay selectable, renamable, and deletable. Verify the background section shows **Add** alone and accepts a save. Delete down to one portrait and verify it appears beside **Upgrade**. Delete the last portrait and verify only **Add** remains.
 16. Check Fredoka on the native duration wheels and the lighter text in Settings. Watch the clock count from 2:11 to 2:08. Verify the minutes digit and colon stay in place and VoiceOver reads one duration. At a large text size, check that 23:59:59 fits on one line and the controls remain readable.
 17. On first launch, check that only Minutes and Seconds appear. Enable Show Hours, set 1:15:30, then disable it before starting. Verify the picker and the next countdown both show 15:30. Repeat with 1:00:00 and verify 0:00 with Start disabled. Re-enable Show Hours and verify zero hours.
-18. Change all four Timer Behavior preferences and relaunch. Verify that the settings and their effects persist. With motion reduced, check that the still emoji leave text and buttons clear in both placements.
+18. Change the Timer Behavior preferences and relaunch. Verify that the settings and their effects persist. With motion reduced, check that the still emoji leave text and buttons clear in both placements.
+19. On first launch and after upgrading without preset preferences, verify all four defaults and a disabled reset action. Select 5 min, then edit Preset 4. Try zero, cancel, and reopen to verify 5 min. Save 1:30 and check that setup still reads 5 min. Tap 1:30, fine-tune to 1:31 and relaunch. Verify the preset and configured duration remain distinct.
+20. Save 59:59, 1 sec, 1 sec and 1:30 in that order. Toggle Show Hours and verify preset values and editor units stay the same. Hide presets and verify the editing row, buttons and extra spacing disappear. Relaunch and re-enable presets. Check the order, duplicate times, full VoiceOver labels and readable layout at standard and accessibility text sizes on iPhone and iPad.
+21. Cancel a reset and verify the custom times remain. Confirm a reset and relaunch. Verify all four defaults in order, reset disabled, presets still visible and the configured duration unchanged.
