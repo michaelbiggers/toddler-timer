@@ -77,6 +77,7 @@ struct MathQuestionCheck: View {
                                 Text("\(answer)").font(.title2.bold()).frame(maxWidth: .infinity, minHeight: 44)
                             }
                             .buttonStyle(.borderedProminent)
+                            .tint(Color.accentColor)
                         }
                     }
                     .disabled(retrying)

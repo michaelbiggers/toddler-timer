@@ -55,6 +55,7 @@ struct DeviceUnlockCheck: View {
                     Text("Device Unlock is unavailable").font(.headline)
                     Button("Reset to Math Question") { resetting = true }
                         .buttonStyle(.borderedProminent)
+                        .tint(Color.accentColor)
                     Button("Cancel", role: .cancel, action: onCancel)
                         .frame(minHeight: 44)
                 }

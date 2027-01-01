@@ -42,6 +42,7 @@ extension View {
                 onSuccess: { gate.finish(request, success: true) },
                 onCancel: { gate.finish(request, success: false) }
             )
+            .presentationBackground(Color(uiColor: .systemBackground))
         }
     }
 }
@@ -50,9 +51,15 @@ struct CaregiverCheck: View {
     let onSuccess: () -> Void
     let onCancel: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("gateMethod") private var method = GateMethod.math
 
     var body: some View {
+        check.tint(colorScheme == .dark ? .mint : .accentColor)
+    }
+
+    @ViewBuilder
+    private var check: some View {
         switch method {
         case .math:
             MathQuestionCheck(onSuccess: onSuccess, onCancel: onCancel)
