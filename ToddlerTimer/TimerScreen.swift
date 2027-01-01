@@ -296,6 +296,7 @@ struct TimerScreen: View {
 }
 
 struct ReadyPanel: View {
+    @AppStorage("showPresets") private var showPresets = true
     @Binding var duration: Int
     let showHours: Bool
     let finale: Celebration
@@ -316,15 +317,17 @@ struct ReadyPanel: View {
         VStack(spacing: 8) {
             TimerHeading(title: "Set Timer")
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
-                preset("10 sec", seconds: 10)
-                preset("1 min", seconds: 60)
-                preset("2 min", seconds: 120)
-                preset("5 min", seconds: 300)
+            if showPresets {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
+                    preset("10 sec", seconds: 10)
+                    preset("1 min", seconds: 60)
+                    preset("2 min", seconds: 120)
+                    preset("5 min", seconds: 300)
+                }
+                .padding(.bottom, 8)
             }
 
             DurationPicker(duration: $duration, showHours: showHours)
-                .padding(.top, 8)
 
             Button(action: start) {
                 Text("Start")

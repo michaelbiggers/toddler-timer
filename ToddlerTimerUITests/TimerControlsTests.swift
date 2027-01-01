@@ -66,6 +66,59 @@ final class TimerControlsTests: XCTestCase {
     }
 
     @MainActor
+    func testPresetVisibilityAcrossLaunchPreservesHoursAndDuration() {
+        let app = makeApp()
+        app.launch()
+        let presets = ["10 sec", "1 min", "2 min", "5 min"].map { app.buttons[$0] }
+        let showPresets = app.switches["Show Presets"]
+        let switchPosition = CGVector(dx: 0.95, dy: 0.5)
+
+        func assertDefaultOrder() {
+            let positions = presets.map { $0.frame.minX }
+            for (left, right) in zip(positions, positions.dropFirst()) {
+                XCTAssertLessThan(left, right)
+            }
+        }
+
+        func assertConfiguredTimer() {
+            XCTAssertTrue(app.staticTexts["Hours"].exists)
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "5")
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "0")
+        }
+
+        assertDefaultOrder()
+        app.buttons["5 min"].tap()
+        app.openSettings()
+        XCTAssertEqual(showPresets.value as? String, "1")
+        XCTAssertTrue(app.staticTexts["Show quick-set times above the timer."].exists)
+        app.switches["Show Hours"].coordinate(withNormalizedOffset: switchPosition).tap()
+        app.buttons["Close"].tap()
+
+        // Existing timer preferences with no saved preset choice.
+        app.terminate()
+        app.launch()
+        assertConfiguredTimer()
+        assertDefaultOrder()
+        app.openSettings()
+        XCTAssertEqual(showPresets.value as? String, "1")
+        showPresets.coordinate(withNormalizedOffset: switchPosition).tap()
+        app.buttons["Close"].tap()
+        assertConfiguredTimer()
+        XCTAssertTrue(presets.allSatisfy { !$0.exists })
+
+        app.terminate()
+        app.launch()
+        assertConfiguredTimer()
+        XCTAssertTrue(presets.allSatisfy { !$0.exists })
+        app.openSettings()
+        XCTAssertEqual(showPresets.value as? String, "0")
+        showPresets.coordinate(withNormalizedOffset: switchPosition).tap()
+        app.buttons["Close"].tap()
+        assertDefaultOrder()
+        assertConfiguredTimer()
+    }
+
+    @MainActor
     func testPresetsCanBeFineTunedAndSavedAcrossLaunch() {
         let app = makeApp()
         app.launch()
