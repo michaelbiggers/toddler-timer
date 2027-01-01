@@ -31,6 +31,9 @@ struct TimerSettings: View {
                 Section("Timer Behavior") {
                     behaviorToggle("Show Hours", isOn: $showHours, help: "Set timers for 1 hour or more.")
                     behaviorToggle("Show Presets", isOn: $showPresets, help: "Show quick-set times above the timer.")
+                    if showPresets {
+                        NavigationLink("Edit Presets") { PresetSettings() }
+                    }
                     behaviorToggle("Play Finale on Stop", isOn: $playFinaleOnStop, help: "Show the finale when you stop early.")
                     Picker("Finale Placement", selection: $finalePlacement) {
                         Text("In Front").tag(FinalePlacement.inFront)

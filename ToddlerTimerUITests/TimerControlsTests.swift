@@ -66,6 +66,108 @@ final class TimerControlsTests: XCTestCase {
     }
 
     @MainActor
+    func testEditingPresetPreservesConfiguredDurationAndAllowsFineTuning() {
+        let app = makeApp()
+        app.launch()
+        app.buttons["5 min"].tap()
+        app.openSettings()
+        app.buttons["Edit Presets"].tap()
+        let fourth = app.buttons["Preset 4"]
+        XCTAssertEqual(fourth.value as? String, "5 minutes")
+        fourth.tap()
+        let minutes = app.pickerWheels.element(boundBy: 0)
+        let seconds = app.pickerWheels.element(boundBy: 1)
+        XCTAssertEqual(minutes.value as? String, "5")
+        XCTAssertEqual(seconds.value as? String, "0")
+        minutes.adjust(toPickerWheelValue: "0")
+        XCTAssertTrue(app.buttons["Save"].wait(for: \.isEnabled, toEqual: false, timeout: 3))
+        app.buttons["Cancel"].tap()
+        fourth.tap()
+        XCTAssertEqual(minutes.value as? String, "5")
+        minutes.adjust(toPickerWheelValue: "1")
+        seconds.adjust(toPickerWheelValue: "30")
+        app.buttons["Save"].tap()
+        XCTAssertEqual(fourth.value as? String, "1 minute, 30 seconds")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Close"].tap()
+        XCTAssertEqual(minutes.value as? String, "5")
+        XCTAssertEqual(seconds.value as? String, "0")
+
+        let preset = app.buttons["1:30"]
+        XCTAssertEqual(preset.label, "1 minute, 30 seconds")
+        preset.tap()
+        XCTAssertEqual(minutes.value as? String, "1")
+        XCTAssertEqual(seconds.value as? String, "30")
+        seconds.adjust(toPickerWheelValue: "31")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(preset.exists)
+        XCTAssertEqual(minutes.value as? String, "1")
+        XCTAssertEqual(seconds.value as? String, "31")
+    }
+
+    @MainActor
+    func testCustomPresetsKeepOrderAcrossHoursAndHiding() {
+        let app = makeApp()
+        app.launch()
+        app.openSettings()
+        let toggle = CGVector(dx: 0.95, dy: 0.5)
+        let edit = app.buttons["Edit Presets"]
+        let visibility = app.switches["Show Presets"]
+        app.switches["Show Hours"].coordinate(withNormalizedOffset: toggle).tap()
+        edit.tap()
+
+        func replace(_ position: Int, minutes: String, seconds: String) {
+            app.buttons["Preset \(position)"].tap()
+            XCTAssertEqual(app.pickerWheels.count, 2)
+            app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: minutes)
+            app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: seconds)
+            app.buttons["Save"].tap()
+        }
+
+        replace(1, minutes: "59", seconds: "59")
+        replace(2, minutes: "0", seconds: "1")
+        replace(3, minutes: "0", seconds: "1")
+        replace(4, minutes: "1", seconds: "5")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.switches["Show Hours"].coordinate(withNormalizedOffset: toggle).tap()
+        visibility.coordinate(withNormalizedOffset: toggle).tap()
+        XCTAssertFalse(edit.exists)
+        app.terminate()
+        app.launch()
+        XCTAssertFalse(app.buttons["59:59"].exists)
+        app.openSettings()
+        XCTAssertFalse(edit.exists)
+        visibility.coordinate(withNormalizedOffset: toggle).tap()
+        edit.tap()
+        XCTAssertEqual(app.buttons["Preset 1"].value as? String, "59 minutes, 59 seconds")
+        XCTAssertEqual(app.buttons["Preset 2"].value as? String, "1 second")
+        XCTAssertEqual(app.buttons["Preset 3"].value as? String, "1 second")
+        XCTAssertEqual(app.buttons["Preset 4"].value as? String, "1 minute, 5 seconds")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Close"].tap()
+        XCTAssertEqual(app.buttons["59:59"].label, "59 minutes, 59 seconds")
+        XCTAssertEqual(app.buttons.matching(identifier: "1 sec").count, 2)
+        XCTAssertEqual(app.buttons["1:05"].label, "1 minute, 5 seconds")
+    }
+
+    @MainActor
+    func testAccessibilityTextUsesTwoRowsOfPresetButtons() {
+        let app = makeApp()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let first = app.buttons["10 sec"].frame
+        let second = app.buttons["1 min"].frame
+        let third = app.buttons["2 min"].frame
+        let fourth = app.buttons["5 min"].frame
+        XCTAssertEqual(first.minY, second.minY, accuracy: 1)
+        XCTAssertEqual(third.minY, fourth.minY, accuracy: 1)
+        XCTAssertLessThan(first.maxY, third.minY)
+        XCTAssertEqual(first.minX, third.minX, accuracy: 1)
+        XCTAssertEqual(second.minX, fourth.minX, accuracy: 1)
+    }
+
+    @MainActor
     func testPresetVisibilityAcrossLaunchPreservesHoursAndDuration() {
         let app = makeApp()
         app.launch()

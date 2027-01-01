@@ -72,6 +72,7 @@ struct TimerScreen: View {
                 )
             }
         }
+        .accessibilityHidden(showingSettings)
         .overlay {
             if showsFinaleInFront { finale }
         }
@@ -296,6 +297,7 @@ struct TimerScreen: View {
 }
 
 struct ReadyPanel: View {
+    @AppStorage("timerPresets") private var presets = TimerPresets()
     @AppStorage("showPresets") private var showPresets = true
     @Binding var duration: Int
     let showHours: Bool
@@ -318,11 +320,16 @@ struct ReadyPanel: View {
             TimerHeading(title: "Set Timer")
 
             if showPresets {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
-                    preset("10 sec", seconds: 10)
-                    preset("1 min", seconds: 60)
-                    preset("2 min", seconds: 120)
-                    preset("5 min", seconds: 300)
+                ViewThatFits(in: .horizontal) {
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        HStack(spacing: 4) {
+                            presetButtons
+                        }
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 2), spacing: 4) {
+                        presetButtons
+                    }
+                    .minimumScaleFactor(0.65)
                 }
                 .padding(.bottom, 8)
             }
@@ -350,14 +357,20 @@ struct ReadyPanel: View {
         }
     }
 
-    private func preset(_ title: LocalizedStringKey, seconds: Int) -> some View {
-        Button {
-            duration = seconds
-        } label: {
-            Text(title)
-                .frame(maxWidth: .infinity, minHeight: 34)
+    private var presetButtons: some View {
+        ForEach(presets.seconds.indices, id: \.self) { index in
+            let title = presets.title(at: index)
+            Button {
+                duration = presets.seconds[index]
+            } label: {
+                Text(title)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .font(.fredokaSecondary(size: 15, relativeTo: .subheadline))
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier(title)
+            .accessibilityLabel(presets.spokenTime(at: index))
         }
-        .font(.fredokaSecondary(size: 15, relativeTo: .subheadline))
-        .buttonStyle(.bordered)
     }
 }
