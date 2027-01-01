@@ -160,11 +160,20 @@ final class TimerControlsTests: XCTestCase {
         let second = app.buttons["1 min"].frame
         let third = app.buttons["2 min"].frame
         let fourth = app.buttons["5 min"].frame
-        XCTAssertEqual(first.minY, second.minY, accuracy: 1)
-        XCTAssertEqual(third.minY, fourth.minY, accuracy: 1)
+        XCTAssertEqual(first.midY, second.midY, accuracy: 1)
+        XCTAssertEqual(third.midY, fourth.midY, accuracy: 1)
         XCTAssertLessThan(first.maxY, third.minY)
         XCTAssertEqual(first.minX, third.minX, accuracy: 1)
         XCTAssertEqual(second.minX, fourth.minX, accuracy: 1)
+    }
+
+    @MainActor
+    func testLargeTextFallsBackToTwoColumnsOnNarrowPhones() throws {
+        let app = makeApp()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        try XCTSkipIf(app.frame.width > 390, "Wider screens can fit four columns.")
+        XCTAssertLessThan(app.buttons["10 sec"].frame.maxY, app.buttons["2 min"].frame.minY)
     }
 
     @MainActor

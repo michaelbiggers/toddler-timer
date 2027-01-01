@@ -322,7 +322,7 @@ struct ReadyPanel: View {
             if showPresets {
                 ViewThatFits(in: .horizontal) {
                     if !dynamicTypeSize.isAccessibilitySize {
-                        HStack(spacing: 4) {
+                        PresetRow {
                             presetButtons
                         }
                     }
@@ -371,6 +371,28 @@ struct ReadyPanel: View {
             .buttonStyle(.bordered)
             .accessibilityIdentifier(title)
             .accessibilityLabel(presets.spokenTime(at: index))
+        }
+    }
+}
+
+// ViewThatFits must measure four equal columns, even when only one title is long.
+private struct PresetRow: Layout {
+    private let spacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let count = CGFloat(sizes.count)
+        let width = (sizes.map(\.width).max() ?? 0) * count + spacing * (count - 1)
+        let proposed = proposal.width ?? width
+        return CGSize(width: proposed.isFinite ? max(width, proposed) : width,
+                      height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let stride = (bounds.width + spacing) / CGFloat(subviews.count)
+        let size = ProposedViewSize(width: stride - spacing, height: bounds.height)
+        for (index, button) in subviews.enumerated() {
+            button.place(at: CGPoint(x: bounds.minX + CGFloat(index) * stride, y: bounds.minY), proposal: size)
         }
     }
 }
