@@ -30,6 +30,7 @@ struct TimerPresets: RawRepresentable, Equatable {
 
 struct PresetSettings: View {
     @AppStorage("timerPresets") private var presets = TimerPresets()
+    @State private var confirmingReset = false
 
     var body: some View {
         Form {
@@ -44,6 +45,19 @@ struct PresetSettings: View {
                 }
                 .accessibilityLabel(name)
                 .accessibilityValue(presets.spokenTime(at: index))
+            }
+
+            Section {
+                Button("Reset to Defaults", role: .destructive) {
+                    confirmingReset = true
+                }
+                .disabled(presets == TimerPresets())
+                .alert("Reset Presets?", isPresented: $confirmingReset) {
+                    Button("Reset", role: .destructive) { presets = TimerPresets() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This replaces all four presets with 10 sec, 1 min, 2 min and 5 min.")
+                }
             }
         }
         .font(.fredokaRegular)

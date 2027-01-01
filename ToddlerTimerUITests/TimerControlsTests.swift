@@ -152,6 +152,59 @@ final class TimerControlsTests: XCTestCase {
     }
 
     @MainActor
+    func testResetRestoresOnlyPresetTimesAfterConfirmation() {
+        let app = makeApp()
+        app.launch()
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "7")
+        app.openSettings()
+        app.buttons["Edit Presets"].tap()
+        let reset = app.buttons["Reset to Defaults"]
+        let rows = (1...4).map { app.buttons["Preset \($0)"] }
+        let defaults = ["10 seconds", "1 minute", "2 minutes", "5 minutes"]
+        XCTAssertTrue(reset.exists)
+        XCTAssertFalse(reset.isEnabled)
+
+        // Swap two defaults so only their positions differ.
+        rows[1].tap()
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "2")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(reset.isEnabled)
+        rows[2].tap()
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "1")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(reset.isEnabled)
+        reset.tap()
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertEqual(rows.map { $0.value as? String }, ["10 seconds", "2 minutes", "1 minute", "5 minutes"])
+
+        reset.tap()
+        app.alerts.buttons["Reset"].tap()
+        XCTAssertEqual(rows.map { $0.value as? String }, defaults)
+        XCTAssertFalse(reset.isEnabled)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertEqual(app.switches["Show Presets"].value as? String, "1")
+        app.buttons["Close"].tap()
+
+        func assertSetup() {
+            let positions = ["10 sec", "1 min", "2 min", "5 min"].map { app.buttons[$0].frame.minX }
+            for (left, right) in zip(positions, positions.dropFirst()) {
+                XCTAssertLessThan(left, right)
+            }
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "7")
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "0")
+        }
+
+        assertSetup()
+        app.terminate()
+        app.launch()
+        assertSetup()
+        app.openSettings()
+        app.buttons["Edit Presets"].tap()
+        XCTAssertEqual(rows.map { $0.value as? String }, defaults)
+        XCTAssertFalse(reset.isEnabled)
+    }
+
+    @MainActor
     func testAccessibilityTextUsesTwoRowsOfPresetButtons() {
         let app = makeApp()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
