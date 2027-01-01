@@ -15,3 +15,13 @@ extension XCTestCase {
         return app
     }
 }
+
+@MainActor
+extension XCUIElement {
+    // The caregiver check dismisses before the editor or offer slides into place.
+    func tapWhenReady(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
+        tap()
+    }
+}

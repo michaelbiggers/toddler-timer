@@ -26,7 +26,7 @@ final class ArtworkNameTests: XCTestCase {
 
     func testPhotoNameBecomesAccessibleLabelWithoutGeneration() {
         let app = customize("success")
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         expectName("Sunny Field", in: app)
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Sunny Field"].waitForExistence(timeout: 3))
@@ -35,9 +35,9 @@ final class ArtworkNameTests: XCTestCase {
     func testSuggestionUsesGeneratedImageInsteadOfIdea() {
         let app = customize("success", generation: true)
         let idea = app.textFields["Optional idea"]
-        idea.tap()
+        idea.tapWhenReady()
         idea.typeText("Blue whale")
-        app.buttons["Generate Image"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
         expectName("Little Fox", in: app)
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Little Fox"].waitForExistence(timeout: 3))
@@ -45,9 +45,9 @@ final class ArtworkNameTests: XCTestCase {
 
     func testManualEditWinsOverLateSuggestion() {
         let app = customize("late")
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         let field = app.textFields["Name"]
-        field.tap()
+        field.tapWhenReady()
         field.typeText(" Art")
         waitForLateResponse()
         XCTAssertTrue((field.value as? String)?.contains("Art") == true)
@@ -62,8 +62,9 @@ final class ArtworkNameTests: XCTestCase {
     func testChangingPhotoDropsBothAppliedAndPendingSuggestions() {
         for mode in ["success", "late"] {
             let app = customize(mode)
-            app.buttons["Choose Photo"].tap()
-            app.buttons["Choose Different Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
+            if mode == "success" { expectName("Sunny Field", in: app) }
+            app.buttons["Choose Different Photo"].tapWhenReady()
             if mode == "late" { waitForLateResponse() }
             XCTAssertEqual(app.textFields["Name"].value as? String, "Custom portrait 1")
             app.terminate()
@@ -72,13 +73,13 @@ final class ArtworkNameTests: XCTestCase {
 
     func testImmediateSaveReplacementUsesNumberedFallbackEvenAfterLateResponse() {
         let app = customize("late", generation: true)
-        app.buttons["Generate Image"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
         expectName("Little Fox", in: app)
         app.buttons["Save"].tap()
         app.buttons["Little Fox"].press(forDuration: 1)
         app.buttons["Edit"].tap()
         app.buttons["72"].tap()
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         XCTAssertEqual(app.textFields["Name"].value as? String, "Custom portrait 1")
         app.buttons["Save Replacement"].tap()
         waitForLateResponse()
@@ -89,7 +90,7 @@ final class ArtworkNameTests: XCTestCase {
     func testImmediateSaveKeepsFallbackWhenSuggestionFailsOrFinishesLate() {
         for mode in ["failure", "late"] {
             let app = customize(mode)
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
             if mode == "late" { waitForLateResponse() }
             XCTAssertTrue(app.buttons["Custom portrait 1"].waitForExistence(timeout: 3))
@@ -100,11 +101,11 @@ final class ArtworkNameTests: XCTestCase {
 
     func testCancelledPhotoCannotRenameNextPreview() {
         let app = customize("late", generation: true)
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         app.buttons["Cancel"].tap()
         app.buttons["Add"].tap()
         app.buttons["72"].tap()
-        app.buttons["Generate Image"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
         waitForLateResponse()
         expectName("Little Fox", in: app)
     }

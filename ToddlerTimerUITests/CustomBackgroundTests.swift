@@ -7,7 +7,7 @@ final class CustomBackgroundTests: XCTestCase {
         for answer in ["42", "72"] {
             app.buttons["Add"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
         }
         app.buttons["Custom portrait 2"].tap()
@@ -23,10 +23,10 @@ final class CustomBackgroundTests: XCTestCase {
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
         XCTAssertFalse(app.buttons["Generate Image"].exists)
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         XCTAssertTrue(app.images["Background preview"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.images["Custom portrait 2"].exists)
-        app.buttons["Choose Different Photo"].tap()
+        app.buttons["Choose Different Photo"].tapWhenReady()
         XCTAssertEqual(app.textFields["Name"].value as? String, "Custom background 1")
         app.buttons["Save"].tap()
         let saved = app.buttons["Custom background 1"]
@@ -60,7 +60,7 @@ final class CustomBackgroundTests: XCTestCase {
             add.tap()
             XCTAssertFalse(app.buttons["Choose Photo"].exists)
             app.buttons[number.isMultiple(of: 2) ? "42" : "72"].tap()
-            app.buttons[number == 1 ? "Generate Image" : "Choose Photo"].tap()
+            app.buttons[number == 1 ? "Generate Image" : "Choose Photo"].tapWhenReady()
             XCTAssertTrue(app.images["Background preview"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.images["Puppy"].exists)
             app.buttons["Save"].tap()
@@ -79,12 +79,12 @@ final class CustomBackgroundTests: XCTestCase {
             item.press(forDuration: 1)
             app.buttons["Edit"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             if cancel {
                 app.buttons["Cancel"].tap()
                 XCTAssertTrue(item.isSelected)
             } else {
-                app.textFields["Name"].tap()
+                app.textFields["Name"].tapWhenReady()
                 app.textFields["Name"].typeText(" New")
                 app.buttons["Save Replacement"].tap()
                 let changed = app.buttons[name + " New"]
@@ -105,7 +105,7 @@ final class CustomBackgroundTests: XCTestCase {
         for answer in ["42", "72"] {
             app.buttons["Add"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
         }
         let first = app.buttons["Custom background 1"]
@@ -132,7 +132,7 @@ final class CustomBackgroundTests: XCTestCase {
         upgrade.tap()
         XCTAssertFalse(app.buttons["Restore purchases"].exists)
         app.buttons["42"].tap()
-        app.buttons["Restore purchases"].tap()
+        app.buttons["Restore purchases"].tapWhenReady()
         XCTAssertTrue(app.alerts.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(app.buttons["Choose Photo"].waitForExistence(timeout: 5))

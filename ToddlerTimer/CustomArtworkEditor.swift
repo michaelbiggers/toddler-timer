@@ -38,8 +38,13 @@ struct CustomArtworkEditor: View {
                         } else {
                             Circle().fill(.clear)
                                 .aspectRatio(1, contentMode: .fit)
-                                .overlay { Image(uiImage: candidate).resizable().scaledToFill() }
+                                .overlay {
+                                    Image(uiImage: candidate).resizable().scaledToFill()
+                                        .allowsHitTesting(false)
+                                        .accessibilityHidden(true)
+                                }
                                 .clipShape(Circle())
+                                .contentShape(Circle())
                                 .frame(maxWidth: 320)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel("Portrait preview")

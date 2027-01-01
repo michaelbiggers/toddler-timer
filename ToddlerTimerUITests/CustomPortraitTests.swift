@@ -14,11 +14,11 @@ final class CustomPortraitTests: XCTestCase {
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
         XCTAssertFalse(app.buttons["Generate Image"].exists)
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         let preview = app.images["Portrait preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 5))
         XCTAssertEqual(preview.frame.width, preview.frame.height, accuracy: 1)
-        app.buttons["Choose Different Photo"].tap()
+        app.buttons["Choose Different Photo"].tapWhenReady()
         XCTAssertTrue(preview.exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Puppy"].isSelected)
@@ -31,9 +31,9 @@ final class CustomPortraitTests: XCTestCase {
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
         let idea = app.textFields["Optional idea"]
-        idea.tap()
+        idea.tapWhenReady()
         idea.typeText("Blue whale")
-        app.buttons["Generate Image"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
         XCTAssertTrue(app.images["Portrait preview"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Choose Different Photo"].exists)
     }
@@ -42,11 +42,11 @@ final class CustomPortraitTests: XCTestCase {
         let app = launchCustomArtwork(["-UITestSecondCollection", "-UITestRestorableCollections", "winter"])
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         app.buttons["Save"].tap()
         app.buttons["Upgrade"].tap()
         app.buttons["72"].tap()
-        app.buttons["Restore purchases"].tap()
+        app.buttons["Restore purchases"].tapWhenReady()
         XCTAssertTrue(app.alerts.staticTexts["Restored Winter Collection."].waitForExistence(timeout: 5))
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(app.buttons["Upgrade"].waitForExistence(timeout: 5))
@@ -60,13 +60,13 @@ final class CustomPortraitTests: XCTestCase {
             let app = launchCustomArtwork(["-UITestRestorableCollections", "classic"])
             app.buttons["Add"].tap()
             app.buttons["42"].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
             XCTAssertFalse(app.buttons["Add"].exists)
             app.buttons["Upgrade"].tap()
             XCTAssertFalse(app.buttons[action].exists)
             app.buttons["72"].tap()
-            app.buttons[action].tap()
+            app.buttons[action].tapWhenReady()
             if action == "Restore purchases" {
                 XCTAssertTrue(app.alerts.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
                 app.alerts.buttons["OK"].tap()
@@ -87,7 +87,7 @@ final class CustomPortraitTests: XCTestCase {
             let position = add.frame.midX
             add.tap()
             app.buttons[n.isMultiple(of: 2) ? "72" : "42"].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
             let item = app.buttons["Custom portrait \(n)"]
             XCTAssertTrue(item.waitForExistence(timeout: 5))
@@ -102,7 +102,7 @@ final class CustomPortraitTests: XCTestCase {
         app.buttons["Edit"].tap()
         app.buttons["42"].tap()
         XCTAssertTrue(app.staticTexts["Replacing Custom portrait 1"].waitForExistence(timeout: 5))
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Custom portrait 2"].isSelected)
         XCTAssertTrue(app.buttons["Custom portrait 1"].exists)
@@ -113,9 +113,9 @@ final class CustomPortraitTests: XCTestCase {
             item.press(forDuration: 1)
             app.buttons["Edit"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tap()
-            app.buttons["Choose Different Photo"].tap()
-            app.textFields["Name"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
+            app.buttons["Choose Different Photo"].tapWhenReady()
+            app.textFields["Name"].tapWhenReady()
             app.textFields["Name"].typeText(" New")
             app.buttons["Save Replacement"].tap()
             let changed = app.buttons[name + " New"]
@@ -136,11 +136,11 @@ final class CustomPortraitTests: XCTestCase {
         let app = launchCustomArtwork(["-UITestImagePlayground"])
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
-        app.buttons["Generate Image"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
         let field = app.textFields["Name"]
         XCTAssertEqual(field.value as? String, "Custom portrait 1")
         XCTAssertTrue(app.buttons["Save"].isEnabled)
-        field.tap()
+        field.tapWhenReady()
         field.typeText(" Star")
         app.buttons["Save"].tap()
         let name = "Custom portrait 1 Star"
@@ -168,7 +168,7 @@ final class CustomPortraitTests: XCTestCase {
         let app = launchCustomArtwork()
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         app.buttons["Save"].tap()
         let portrait = app.buttons["Custom portrait 1"]
         portrait.tap()
@@ -187,7 +187,7 @@ final class CustomPortraitTests: XCTestCase {
         portrait.press(forDuration: 1)
         app.buttons["Delete"].tap()
         app.buttons["72"].tap()
-        alert.buttons["Delete"].tap()
+        alert.buttons["Delete"].tapWhenReady()
         XCTAssertTrue(app.buttons["Add"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Puppy"].isSelected)
         XCTAssertFalse(portrait.exists)
@@ -198,7 +198,7 @@ final class CustomPortraitTests: XCTestCase {
         piece.press(forDuration: 1)
         app.buttons["Delete"].tap()
         app.buttons[answer].tap()
-        app.alerts["Delete \(name)?"].buttons["Delete"].tap()
+        app.alerts["Delete \(name)?"].buttons["Delete"].tapWhenReady()
         XCTAssertTrue(piece.waitForNonExistence(timeout: 5))
     }
 
@@ -207,7 +207,7 @@ final class CustomPortraitTests: XCTestCase {
         for n in 1...8 {
             app.buttons["Add"].tap()
             app.buttons[n.isMultiple(of: 2) ? "72" : "42"].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
         }
         app.buttons["Custom portrait 8"].tap()
@@ -234,14 +234,14 @@ final class CustomPortraitTests: XCTestCase {
         for answer in ["42", "72"] {
             app.buttons["Add"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
         }
         app.buttons["Custom portrait 2"].tap()
         app.buttons["Background"].tap()
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
-        app.buttons["Choose Photo"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
         app.buttons["Save"].tap()
         app.buttons["Custom background 1"].tap()
         app.terminate()
@@ -282,7 +282,7 @@ final class CustomPortraitTests: XCTestCase {
         for answer in ["42", "72"] {
             app.buttons["Add"].tap()
             app.buttons[answer].tap()
-            app.buttons["Choose Photo"].tap()
+            app.buttons["Choose Photo"].tapWhenReady()
             app.buttons["Save"].tap()
         }
         let first = app.buttons["Custom portrait 1"]
@@ -308,7 +308,7 @@ final class CustomPortraitTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
         upgrade.tap()
         app.buttons["42"].tap()
-        app.buttons["Restore purchases"].tap()
+        app.buttons["Restore purchases"].tapWhenReady()
         XCTAssertTrue(app.alerts.staticTexts["Restored Classic Collection."].waitForExistence(timeout: 5))
         app.alerts.buttons["OK"].tap()
         XCTAssertTrue(app.buttons["Choose Photo"].waitForExistence(timeout: 5))
