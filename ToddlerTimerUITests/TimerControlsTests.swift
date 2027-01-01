@@ -152,6 +152,19 @@ final class TimerControlsTests: XCTestCase {
     }
 
     @MainActor
+    private func defaultPresetButtons(in app: XCUIApplication) -> [XCUIElement] {
+        ["10 sec", "1 min", "2 min", "5 min"].map { app.buttons[$0] }
+    }
+
+    @MainActor
+    private func assertDefaultPresetOrder(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let positions = defaultPresetButtons(in: app).map { $0.frame.minX }
+        for (left, right) in zip(positions, positions.dropFirst()) {
+            XCTAssertLessThan(left, right, file: file, line: line)
+        }
+    }
+
+    @MainActor
     func testResetRestoresOnlyPresetTimesAfterConfirmation() {
         let app = makeApp()
         app.launch()
@@ -186,10 +199,7 @@ final class TimerControlsTests: XCTestCase {
         app.buttons["Close"].tap()
 
         func assertSetup() {
-            let positions = ["10 sec", "1 min", "2 min", "5 min"].map { app.buttons[$0].frame.minX }
-            for (left, right) in zip(positions, positions.dropFirst()) {
-                XCTAssertLessThan(left, right)
-            }
+            assertDefaultPresetOrder(in: app)
             XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "7")
             XCTAssertEqual(app.pickerWheels.element(boundBy: 1).value as? String, "0")
         }
@@ -233,16 +243,9 @@ final class TimerControlsTests: XCTestCase {
     func testPresetVisibilityAcrossLaunchPreservesHoursAndDuration() {
         let app = makeApp()
         app.launch()
-        let presets = ["10 sec", "1 min", "2 min", "5 min"].map { app.buttons[$0] }
+        let presets = defaultPresetButtons(in: app)
         let showPresets = app.switches["Show Presets"]
         let switchPosition = CGVector(dx: 0.95, dy: 0.5)
-
-        func assertDefaultOrder() {
-            let positions = presets.map { $0.frame.minX }
-            for (left, right) in zip(positions, positions.dropFirst()) {
-                XCTAssertLessThan(left, right)
-            }
-        }
 
         func assertConfiguredTimer() {
             XCTAssertTrue(app.staticTexts["Hours"].exists)
@@ -250,7 +253,7 @@ final class TimerControlsTests: XCTestCase {
             XCTAssertEqual(app.pickerWheels.element(boundBy: 2).value as? String, "0")
         }
 
-        assertDefaultOrder()
+        assertDefaultPresetOrder(in: app)
         app.buttons["5 min"].tap()
         app.openSettings()
         XCTAssertEqual(showPresets.value as? String, "1")
@@ -262,7 +265,7 @@ final class TimerControlsTests: XCTestCase {
         app.terminate()
         app.launch()
         assertConfiguredTimer()
-        assertDefaultOrder()
+        assertDefaultPresetOrder(in: app)
         app.openSettings()
         XCTAssertEqual(showPresets.value as? String, "1")
         showPresets.coordinate(withNormalizedOffset: switchPosition).tap()
@@ -278,7 +281,7 @@ final class TimerControlsTests: XCTestCase {
         XCTAssertEqual(showPresets.value as? String, "0")
         showPresets.coordinate(withNormalizedOffset: switchPosition).tap()
         app.buttons["Close"].tap()
-        assertDefaultOrder()
+        assertDefaultPresetOrder(in: app)
         assertConfiguredTimer()
     }
 

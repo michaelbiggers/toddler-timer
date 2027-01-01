@@ -1,19 +1,25 @@
 import SwiftUI
 
 struct TimerPresets: RawRepresentable, Equatable {
-    var seconds = [10, 60, 120, 300]
+    static let allowedSeconds = 1..<3600
+    private(set) var seconds = [10, 60, 120, 300]
 
     init() {}
 
     init?(rawValue: String) {
         guard let values = try? JSONDecoder().decode([Int].self, from: Data(rawValue.utf8)),
               values.count == seconds.count,
-              values.allSatisfy({ (1..<3600).contains($0) }) else { return nil }
+              values.allSatisfy(Self.allowedSeconds.contains) else { return nil }
         seconds = values
     }
 
     var rawValue: String {
         "[" + seconds.map(String.init).joined(separator: ",") + "]"
+    }
+
+    mutating func replace(at index: Int, with value: Int) {
+        guard seconds.indices.contains(index), Self.allowedSeconds.contains(value) else { return }
+        seconds[index] = value
     }
 
     func title(at index: Int) -> String {
@@ -38,7 +44,7 @@ struct PresetSettings: View {
                 let name = "Preset \(index + 1)"
                 NavigationLink {
                     PresetEditor(name: name, duration: presets.seconds[index]) { value in
-                        presets.seconds[index] = value
+                        presets.replace(at: index, with: value)
                     }
                 } label: {
                     LabeledContent(name, value: presets.title(at: index))
@@ -89,7 +95,7 @@ private struct PresetEditor: View {
                     save(duration)
                     dismiss()
                 }
-                .disabled(duration == 0)
+                .disabled(!TimerPresets.allowedSeconds.contains(duration))
             }
         }
     }
