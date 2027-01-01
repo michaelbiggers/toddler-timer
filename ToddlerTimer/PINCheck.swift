@@ -74,14 +74,15 @@ struct PINCheck: View {
                             .onChange(of: pin) { if !pin.isEmpty { incorrect = false } }
                         if incorrect { Text("Incorrect PIN") }
                         Button("Continue") {
-                            if attempts.check(pin) {
+                            guard let digits = pin.normalizedPIN else { return }
+                            if attempts.check(digits) {
                                 onSuccess()
                             } else {
                                 pin = ""
                                 incorrect = attempts.secondsLeft == 0
                             }
                         }
-                        .disabled(!pin.isPIN)
+                        .disabled(pin.normalizedPIN == nil)
                         .buttonStyle(.borderedProminent)
                     }
                 }

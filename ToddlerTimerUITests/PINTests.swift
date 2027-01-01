@@ -16,14 +16,50 @@ final class PINTests: XCTestCase {
         app.buttons["PIN"].tap()
     }
 
-    private func savePIN(confirm: String = "0123") {
+    private func input(_ digits: String, into field: XCUIElement) {
+        field.tap()
+        if digits.allSatisfy(\.isASCII) {
+            field.typeText(digits)
+        } else {
+            // XCUIElement.typeText skips digits unavailable on the simulator keyboard.
+            UIPasteboard.general.setItems([["public.utf8-plain-text": digits]], options: [.localOnly: true])
+            field.press(forDuration: 1)
+            app.menuItems["Paste"].tap()
+            let allow = app.alerts.buttons["Allow Paste"]
+            if allow.waitForExistence(timeout: 1) { allow.tap() }
+        }
+    }
+
+    private func savePIN(_ digits: String = "0123", confirm: String = "0123") {
         let pin = app.secureTextFields["New PIN"]
-        pin.tap()
-        pin.typeText("0123")
+        input(digits, into: pin)
         let repeatPIN = app.secureTextFields["Confirm PIN"]
-        repeatPIN.tap()
-        repeatPIN.typeText(confirm)
+        input(confirm, into: repeatPIN)
+        XCTAssertTrue(app.buttons["Save"].isEnabled)
         app.buttons["Save"].tap()
+    }
+
+    func testLocalizedSetupAcceptsEquivalentConfirmationAndASCIIEntry() {
+        savePIN("٠١٢٣", confirm: "۰۱۲۳")
+        XCTAssertTrue(app.buttons["Method, PIN"].waitForExistence(timeout: 4))
+        app.buttons["Close"].tap()
+        app.buttons["Settings"].tap()
+        enter("0123")
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 4))
+    }
+
+    func testExistingPINAcceptsMixedDecimalScriptsWithLeadingZero() {
+        openPINPrompt()
+        enter("０1٢۳")
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 4))
+    }
+
+    func testNumericSymbolsAreNotDecimalPINDigits() {
+        openPINPrompt()
+        let field = app.secureTextFields["PIN"]
+        input("٠١²٣", into: field)
+        XCTAssertNotEqual(field.value as? String, field.placeholderValue)
+        XCTAssertFalse(app.buttons["Continue"].isEnabled)
     }
 
     func testMismatchAndCancellationKeepMathQuestion() {
@@ -44,8 +80,8 @@ final class PINTests: XCTestCase {
 
     private func enter(_ digits: String) {
         let pin = app.secureTextFields["PIN"]
-        pin.tap()
-        pin.typeText(digits)
+        input(digits, into: pin)
+        XCTAssertTrue(app.buttons["Continue"].isEnabled)
         app.buttons["Continue"].tap()
     }
 

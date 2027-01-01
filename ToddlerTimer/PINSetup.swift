@@ -25,6 +25,8 @@ struct PINSetup: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        guard let pin = pin.normalizedPIN,
+                              let confirmation = confirmation.normalizedPIN else { return }
                         if pin != confirmation {
                             error = "PINs don’t match"
                         } else if GatePIN.save(pin) {
@@ -34,7 +36,7 @@ struct PINSetup: View {
                             error = "Couldn’t save the PIN. Try again."
                         }
                     }
-                    .disabled(!pin.isPIN || !confirmation.isPIN)
+                    .disabled(pin.normalizedPIN == nil || confirmation.normalizedPIN == nil)
                 }
             }
         }
@@ -42,7 +44,14 @@ struct PINSetup: View {
 }
 
 extension String {
-    var isPIN: Bool {
-        utf8.count == 4 && utf8.allSatisfy { (48...57).contains($0) }
+    var normalizedPIN: String? {
+        guard unicodeScalars.count == 4 else { return nil }
+        var digits = ""
+        for scalar in unicodeScalars {
+            guard scalar.properties.numericType == .decimal,
+                  let value = Character(scalar).wholeNumberValue else { return nil }
+            digits += String(value)
+        }
+        return digits
     }
 }
