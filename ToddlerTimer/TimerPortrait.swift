@@ -9,8 +9,9 @@ struct TimerPortrait: View {
 
     var body: some View {
         GeometryReader { geometry in
-            Image(image.asset, label: Text(image.name))
+            image.timerImage
                 .resizable()
+                .accessibilityLabel(Text(image.name))
                 .scaledToFill()
                 .frame(width: geometry.size.width, height: geometry.size.height)
                 .overlay {
@@ -69,5 +70,12 @@ private struct UnrevealedPortrait: Shape {
         )
         path.closeSubpath()
         return path
+    }
+}
+
+extension Artwork {
+    var timerImage: Image {
+        if let customImage { return Image(uiImage: customImage) }
+        return Image(asset, label: Text(name))
     }
 }

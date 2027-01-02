@@ -16,7 +16,10 @@ struct ArtworkAccess: Equatable {
     }
 
     func permits(_ artwork: Artwork) -> Bool {
-        artwork.collection == .starter || owned.contains(artwork.collection)
+        switch artwork.origin {
+        case .custom: true
+        case .bundled(let collection): collection == .starter || owned.contains(collection)
+        }
     }
 }
 

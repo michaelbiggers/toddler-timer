@@ -7,6 +7,7 @@ enum FinalePlacement: String {
 
 struct TimerSettings: View {
     @AppStorage("showHours") private var showHours = false
+    @AppStorage("showPresets") private var showPresets = true
     @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
     @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
@@ -29,6 +30,10 @@ struct TimerSettings: View {
             Form {
                 Section("Timer Behavior") {
                     behaviorToggle("Show Hours", isOn: $showHours, help: "Set timers for 1 hour or more.")
+                    behaviorToggle("Show Presets", isOn: $showPresets, help: "Show quick-set times above the timer.")
+                    if showPresets {
+                        NavigationLink("Edit Presets") { PresetSettings() }
+                    }
                     behaviorToggle("Play Finale on Stop", isOn: $playFinaleOnStop, help: "Show the finale when you stop early.")
                     Picker("Finale Placement", selection: $finalePlacement) {
                         Text("In Front").tag(FinalePlacement.inFront)

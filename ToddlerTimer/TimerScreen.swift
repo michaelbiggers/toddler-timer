@@ -55,15 +55,12 @@ struct TimerScreen: View {
             }
         } panel: {
             if sample.phase == .ready {
-                VStack(spacing: 12) {
-                    ReadyPanel(duration: $configuredDuration, showHours: showHours, finale: selectedFinale, start: start) {
-                        customization = .finale
-                    }
-                    ArtworkSetupActions(
-                        customize: { customization = .image },
-                        shuffle: { artwork.shuffle(access: artworkStore.access) }
-                    )
-                }
+                ReadyPanel(
+                    duration: $configuredDuration, showHours: showHours, finale: selectedFinale,
+                    start: start, customizeFinale: { customization = .finale },
+                    customize: { customization = .image },
+                    shuffle: { artwork.shuffle(access: artworkStore.access) }
+                )
             } else {
                 SessionPanel(
                     sample: sample,
@@ -75,6 +72,7 @@ struct TimerScreen: View {
                 )
             }
         }
+        .accessibilityHidden(showingSettings)
         .overlay {
             if showsFinaleInFront { finale }
         }
@@ -82,7 +80,14 @@ struct TimerScreen: View {
             if !showsFinaleInFront { finale }
         }
         .background {
-            TimerBackdrop(asset: background.asset, label: background.name)
+            GeometryReader { geometry in
+                TimerBackdrop(image: background.timerImage, label: background.name)
+                    .ignoresSafeArea()
+                    .sheet(item: $customization) { category in
+                        ArtworkCustomization(category: category, selection: artwork)
+                            .environment(\.timerFrame, TimerFrame(size: geometry.size, insets: geometry.safeAreaInsets))
+                    }
+            }
         }
         .overlay(alignment: .topTrailing) {
             if sample.phase == .ready {
@@ -103,9 +108,6 @@ struct TimerScreen: View {
             }
         }
         .tint(Color.accentColor)
-        .sheet(item: $customization) { category in
-            ArtworkCustomization(category: category, selection: artwork)
-        }
         .parentalGate(gate)
         .sheet(isPresented: $showingSettings) {
             TimerSettings(checkWhenOpeningSettings: $checkWhenOpeningSettings)
@@ -295,26 +297,44 @@ struct TimerScreen: View {
 }
 
 struct ReadyPanel: View {
+    @AppStorage("timerPresets") private var presets = TimerPresets()
+    @AppStorage("showPresets") private var showPresets = true
     @Binding var duration: Int
     let showHours: Bool
     let finale: Celebration
     let start: () -> Void
     let customizeFinale: () -> Void
+    let customize: () -> Void
+    let shuffle: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        VStack(spacing: 12) {
+            controls
+            ArtworkSetupActions(customize: customize, shuffle: shuffle)
+        }
+    }
+
+    private var controls: some View {
         VStack(spacing: 8) {
             TimerHeading(title: "Set Timer")
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: 4) {
-                preset("10 sec", seconds: 10)
-                preset("1 min", seconds: 60)
-                preset("2 min", seconds: 120)
-                preset("5 min", seconds: 300)
+            if showPresets {
+                ViewThatFits(in: .horizontal) {
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        PresetRow {
+                            presetButtons
+                        }
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 2), spacing: 4) {
+                        presetButtons
+                    }
+                    .minimumScaleFactor(0.65)
+                }
+                .padding(.bottom, 8)
             }
 
             DurationPicker(duration: $duration, showHours: showHours)
-                .padding(.top, 8)
 
             Button(action: start) {
                 Text("Start")
@@ -337,14 +357,42 @@ struct ReadyPanel: View {
         }
     }
 
-    private func preset(_ title: LocalizedStringKey, seconds: Int) -> some View {
-        Button {
-            duration = seconds
-        } label: {
-            Text(title)
-                .frame(maxWidth: .infinity, minHeight: 34)
+    private var presetButtons: some View {
+        ForEach(presets.seconds.indices, id: \.self) { index in
+            let title = presets.title(at: index)
+            Button {
+                duration = presets.seconds[index]
+            } label: {
+                Text(title)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .font(.fredokaSecondary(size: 15, relativeTo: .subheadline))
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier(title)
+            .accessibilityLabel(presets.spokenTime(at: index))
         }
-        .font(.fredokaSecondary(size: 15, relativeTo: .subheadline))
-        .buttonStyle(.bordered)
+    }
+}
+
+// ViewThatFits must measure four equal columns, even when only one title is long.
+private struct PresetRow: Layout {
+    private let spacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let count = CGFloat(sizes.count)
+        let width = (sizes.map(\.width).max() ?? 0) * count + spacing * (count - 1)
+        let proposed = proposal.width ?? width
+        return CGSize(width: proposed.isFinite ? max(width, proposed) : width,
+                      height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let stride = (bounds.width + spacing) / CGFloat(subviews.count)
+        let size = ProposedViewSize(width: stride - spacing, height: bounds.height)
+        for (index, button) in subviews.enumerated() {
+            button.place(at: CGPoint(x: bounds.minX + CGFloat(index) * stride, y: bounds.minY), proposal: size)
+        }
     }
 }
