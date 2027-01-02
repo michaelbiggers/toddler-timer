@@ -2,6 +2,41 @@ import XCTest
 
 final class OfflineArtworkTests: XCTestCase {
     @MainActor
+    func testShuffleUsesVerifiedCollectionsAndCustomArtworkThroughOfflineLaunch() {
+        let app = launchCustomArtwork(["-UITestSecondCollection", "-UITestOwnedCollections", "classic,winter"])
+        app.buttons["Background"].tap()
+        app.saveCustomArtwork(source: "Choose Photo", answer: "42")
+        app.buttons["Close"].tap()
+        app.toggleCustomShuffle()
+        app.terminate()
+
+        var base = app.launchArguments
+        let flag = base.firstIndex(of: "-UITestOwnedCollections")!
+        base.removeSubrange(flag...flag + 1)
+        app.launchArguments = base + ["-UITestOwnedCollections", "winter", "-UITestArtworkRefresh", "delayed"]
+        app.launch()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Trash Truck"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+        app.buttons["Finish store refresh"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Bunny"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+        app.terminate()
+
+        app.launchArguments = base + ["-UITestArtworkRefresh", "failure"]
+        app.launch()
+        XCTAssertTrue(app.showsCharacter("Bunny"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Bunny"))
+        XCTAssertTrue(app.images["Snowy Woods"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Bunny"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+    }
+
+    @MainActor
     func testSavedArtworkStartsImmediatelyWhileOfflineAndReconcilesOnLaterLaunch() {
         let app = XCUIApplication()
         let base = ["-UITestPreferencesSuite", "OfflineArtworkTests.\(UUID())", "-UITestArtworkStore"]

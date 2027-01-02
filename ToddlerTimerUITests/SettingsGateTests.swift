@@ -2,6 +2,29 @@ import XCTest
 
 @MainActor
 final class SettingsGateTests: XCTestCase {
+    func testCustomShuffleStartsOffAndPersistsWithoutAnotherCheck() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITestPreferencesSuite", UUID().uuidString, "-UITestArtworkStore"]
+        app.launchEnvironment["UITestMathQuestions"] = "1"
+        app.launch()
+        app.openSettings()
+        let toggle = app.switches["Include custom images in Shuffle"]
+        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertEqual(toggle.frame.minY, app.switches["Reduce Finale Motion"].frame.maxY, accuracy: 2)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.buttons["Close"].tap()
+        app.terminate()
+        app.launch()
+        app.openSettings()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+    }
+
     func testDisablingEntryCheckPersistsAndRequiresApprovalToReenable() {
         continueAfterFailure = false
         let app = XCUIApplication()

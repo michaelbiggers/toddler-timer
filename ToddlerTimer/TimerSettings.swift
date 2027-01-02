@@ -11,6 +11,7 @@ struct TimerSettings: View {
     @AppStorage("playFinaleOnStop") private var playFinaleOnStop = false
     @AppStorage("finalePlacement") private var finalePlacement = FinalePlacement.inFront
     @AppStorage("reduceCelebrationMotion") private var reduceFinaleMotion = false
+    @AppStorage("includeCustomImagesInShuffle") private var includeCustomImagesInShuffle = false
     @Environment(ArtworkStore.self) private var artworkStore
     @State private var restoreResult: RestoreResult?
     @State private var isWorking = false
@@ -41,6 +42,7 @@ struct TimerSettings: View {
                     }
                     .pickerStyle(.menu)
                     Toggle("Reduce Finale Motion", isOn: $reduceFinaleMotion)
+                    Toggle("Include custom images in Shuffle", isOn: $includeCustomImagesInShuffle)
                 }
                 Section("Collections") {
                     ForEach(artworkStore.access.collectionNames, id: \.self) { name in

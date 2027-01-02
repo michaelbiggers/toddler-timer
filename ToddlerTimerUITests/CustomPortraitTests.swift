@@ -130,7 +130,7 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertTrue(app.showsCharacter("Custom portrait 2 New"))
     }
 
-    func testApprovedGenerationSurvivesRelaunchAndShuffleUsesBundledArtwork() {
+    func testApprovedGenerationSurvivesRelaunchAndJoinsShuffleOnlyAfterOptIn() {
         let app = launchCustomArtwork(["-UITestImagePlayground"])
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
@@ -160,6 +160,14 @@ final class CustomPortraitTests: XCTestCase {
         app.buttons["Shuffle"].tap()
         XCTAssertTrue(app.showsCharacter("Fox"))
         XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.toggleCustomShuffle()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter(name))
+        XCTAssertTrue(app.images["Meadow"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter(name))
+        XCTAssertTrue(app.images["Orchard"].exists)
     }
 
     func testDeleteRequiresFreshCheckAndNamedConfirmationAfterEitherCancellation() {
@@ -191,13 +199,44 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertFalse(portrait.exists)
     }
 
-    private func delete(_ name: String, in app: XCUIApplication, answer: String) {
-        let piece = app.buttons[name]
-        piece.press(forDuration: 1)
-        app.buttons["Delete"].tap()
-        app.buttons[answer].tap()
-        app.alerts["Delete \(name)?"].buttons["Delete"].tapWhenReady()
-        XCTAssertTrue(piece.waitForNonExistence(timeout: 5))
+    func testShuffleDropsDeletedImagesImmediatelyAndAfterRelaunch() {
+        let app = launchCustomArtwork(["-UITestImagePlayground"])
+        app.buttons["Close"].tap()
+        app.toggleCustomShuffle()
+        app.buttons["Customize"].tap()
+        app.saveCustomArtwork(source: "Choose Photo", answer: "42")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.buttons["Customize"].tap()
+        app.buttons["Background"].tap()
+        app.saveCustomArtwork(source: "Generate Image", answer: "72")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+
+        app.buttons["Customize"].tap()
+        app.buttons["Background"].tap()
+        delete("Custom background 1", in: app, answer: "42")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.buttons["Customize"].tap()
+        delete("Custom portrait 1", in: app, answer: "72")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+        app.terminate()
+        app.launch()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Orchard"].exists)
     }
 
     func testDeleteThirdAtCapacityPreservesOrderAndMovesSelectedPortrait() {

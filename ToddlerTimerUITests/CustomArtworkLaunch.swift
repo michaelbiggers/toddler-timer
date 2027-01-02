@@ -2,6 +2,15 @@ import XCTest
 
 @MainActor
 extension XCTestCase {
+    func delete(_ name: String, in app: XCUIApplication, answer: String) {
+        let piece = app.buttons[name]
+        piece.press(forDuration: 1)
+        app.buttons["Delete"].tap()
+        app.buttons[answer].tap()
+        app.alerts["Delete \(name)?"].buttons["Delete"].tapWhenReady()
+        XCTAssertTrue(piece.waitForNonExistence(timeout: 5))
+    }
+
     func launchCustomArtwork(_ arguments: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -23,5 +32,22 @@ extension XCUIElement {
         XCTAssertTrue(waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertTrue(wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
         tap()
+    }
+}
+
+@MainActor
+extension XCUIApplication {
+    func saveCustomArtwork(source: String, answer: String) {
+        buttons["Add"].tap()
+        buttons[answer].tap()
+        buttons[source].tapWhenReady()
+        buttons["Save"].tap()
+    }
+
+    func toggleCustomShuffle() {
+        buttons["Settings"].tap()
+        let toggle = switches["Include custom images in Shuffle"]
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        buttons["Close"].tap()
     }
 }

@@ -186,8 +186,13 @@ final class ArtworkSelection {
     }
 
     func shuffle(access: ArtworkAccess) {
-        let images = ArtworkCatalog.choices(for: .image).filter(access.permits)
-        let backgrounds = ArtworkCatalog.choices(for: .background).filter(access.permits)
+        var images = ArtworkCatalog.choices(for: .image).filter(access.permits)
+        var backgrounds = ArtworkCatalog.choices(for: .background).filter(access.permits)
+        if preferences.bool(forKey: "includeCustomImagesInShuffle") {
+            images += library.items(for: .image).map(\.artwork)
+            backgrounds += library.items(for: .background).map(\.artwork)
+        }
+
         let image = selected(for: .image, access: access)
         let background = selected(for: .background, access: access)
         let pairs = images.flatMap { image in
