@@ -130,7 +130,7 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertTrue(app.showsCharacter("Custom portrait 2 New"))
     }
 
-    func testApprovedGenerationSurvivesRelaunchAndShuffleUsesBundledArtwork() {
+    func testApprovedGenerationSurvivesRelaunchAndJoinsShuffleOnlyAfterOptIn() {
         let app = launchCustomArtwork(["-UITestImagePlayground"])
         app.buttons["Add"].tap()
         app.buttons["42"].tap()
@@ -160,6 +160,14 @@ final class CustomPortraitTests: XCTestCase {
         app.buttons["Shuffle"].tap()
         XCTAssertTrue(app.showsCharacter("Fox"))
         XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.toggleCustomShuffle()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter(name))
+        XCTAssertTrue(app.images["Meadow"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter(name))
+        XCTAssertTrue(app.images["Orchard"].exists)
     }
 
     func testDeleteRequiresFreshCheckAndNamedConfirmationAfterEitherCancellation() {

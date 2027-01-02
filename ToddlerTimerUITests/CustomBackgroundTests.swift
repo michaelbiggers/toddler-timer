@@ -2,6 +2,53 @@ import XCTest
 
 @MainActor
 final class CustomBackgroundTests: XCTestCase {
+    func testShuffleIncludesNewBackgroundThenBothCustomImagesUntilDisabled() {
+        let app = launchCustomArtwork(["-UITestImagePlayground"])
+        app.buttons["Close"].tap()
+        app.toggleCustomShuffle()
+        app.buttons["5 min"].tap()
+        app.buttons["Customize"].tap()
+        app.buttons["Background"].tap()
+        app.buttons["Add"].tap()
+        app.buttons["42"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
+        app.buttons["Save"].tap()
+        app.buttons["Finale"].tap()
+        app.buttons["Heart"].tap()
+        app.buttons["Close"].tap()
+
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+
+        app.buttons["Customize"].tap()
+        app.buttons["Add"].tap()
+        app.buttons["72"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
+        app.buttons["Save"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+
+        func assertCustomPair() {
+            XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+            XCTAssertTrue(app.images["Custom background 1"].exists)
+            XCTAssertEqual(app.pickerWheels.element(boundBy: 0).value as? String, "5")
+            XCTAssertEqual(app.buttons["Change finale"].value as? String, "Heart")
+        }
+        assertCustomPair()
+        app.terminate()
+        app.launch()
+        assertCustomPair()
+        app.toggleCustomShuffle()
+        assertCustomPair()
+        app.terminate()
+        app.launch()
+        assertCustomPair()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+    }
+
     func testFreePhotoAfterClassicLossWithOverLimitPortraits() {
         let app = launchCustomArtwork(["-UITestOwnedCollections", "classic"])
         for answer in ["42", "72"] {

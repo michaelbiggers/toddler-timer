@@ -25,3 +25,13 @@ extension XCUIElement {
         tap()
     }
 }
+
+@MainActor
+extension XCUIApplication {
+    func toggleCustomShuffle() {
+        buttons["Settings"].tap()
+        let toggle = switches["Include custom images in Shuffle"]
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        buttons["Close"].tap()
+    }
+}
