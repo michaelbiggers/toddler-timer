@@ -208,6 +208,52 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertTrue(piece.waitForNonExistence(timeout: 5))
     }
 
+    func testShuffleDropsDeletedImagesImmediatelyAndAfterRelaunch() {
+        let app = launchCustomArtwork(["-UITestImagePlayground"])
+        app.buttons["Close"].tap()
+        app.toggleCustomShuffle()
+        app.buttons["Customize"].tap()
+        app.buttons["Add"].tap()
+        app.buttons["42"].tap()
+        app.buttons["Choose Photo"].tapWhenReady()
+        app.buttons["Save"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.buttons["Customize"].tap()
+        app.buttons["Background"].tap()
+        app.buttons["Add"].tap()
+        app.buttons["72"].tap()
+        app.buttons["Generate Image"].tapWhenReady()
+        app.buttons["Save"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+
+        app.buttons["Customize"].tap()
+        app.buttons["Background"].tap()
+        delete("Custom background 1", in: app, answer: "42")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+
+        app.buttons["Customize"].tap()
+        delete("Custom portrait 1", in: app, answer: "72")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+        app.terminate()
+        app.launch()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Orchard"].exists)
+    }
+
     func testDeleteThirdAtCapacityPreservesOrderAndMovesSelectedPortrait() {
         let app = launchCustomArtwork(["-UITestOwnedCollections", "classic"])
         for n in 1...8 {

@@ -6,6 +6,43 @@ final class ArtworkStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testShuffleKeepsPortraitsAndBackgroundsAboveTheFreeLimitAfterClassicLoss() {
+        let app = launchCustomArtwork(["-UITestOwnedCollections", "classic", "-UITestImagePlayground"])
+        app.buttons["Close"].tap()
+        app.toggleCustomShuffle()
+        app.buttons["Customize"].tap()
+        for section in ["Character", "Background"] {
+            app.buttons[section].tap()
+            for (answer, source) in [("42", "Choose Photo"), ("72", "Generate Image")] {
+                app.buttons["Add"].tap()
+                app.buttons[answer].tap()
+                app.buttons[source].tapWhenReady()
+                app.buttons["Save"].tap()
+            }
+        }
+        app.buttons["Close"].tap()
+        app.terminate()
+
+        let flag = app.launchArguments.firstIndex(of: "-UITestOwnedCollections")!
+        app.launchArguments[flag + 1] = "none"
+        app.launch()
+        app.buttons["Customize"].tap()
+        XCTAssertTrue(app.buttons["Upgrade"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 2"))
+        XCTAssertTrue(app.images["Custom background 2"].exists)
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 2"))
+        XCTAssertTrue(app.images["Custom background 1"].exists)
+
+        app.toggleCustomShuffle()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Meadow"].exists)
+    }
+
+    @MainActor
     func testDelayedSettingsRestoreCannotUndoANewerPurchase() {
         let app = isolatedApp()
         app.launchArguments += ["-UITestDelayRestore"]
