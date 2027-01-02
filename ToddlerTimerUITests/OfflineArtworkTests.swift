@@ -5,15 +5,14 @@ final class OfflineArtworkTests: XCTestCase {
     func testShuffleUsesVerifiedCollectionsAndCustomArtworkThroughOfflineLaunch() {
         let app = launchCustomArtwork(["-UITestSecondCollection", "-UITestOwnedCollections", "classic,winter"])
         app.buttons["Background"].tap()
-        app.buttons["Add"].tap()
-        app.buttons["42"].tap()
-        app.buttons["Choose Photo"].tapWhenReady()
-        app.buttons["Save"].tap()
+        app.saveCustomArtwork(source: "Choose Photo", answer: "42")
         app.buttons["Close"].tap()
         app.toggleCustomShuffle()
         app.terminate()
 
-        let base = Array(app.launchArguments.dropLast(2))
+        var base = app.launchArguments
+        let flag = base.firstIndex(of: "-UITestOwnedCollections")!
+        base.removeSubrange(flag...flag + 1)
         app.launchArguments = base + ["-UITestOwnedCollections", "winter", "-UITestArtworkRefresh", "delayed"]
         app.launch()
         app.buttons["Shuffle"].tap()

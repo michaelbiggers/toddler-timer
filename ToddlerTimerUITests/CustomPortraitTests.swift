@@ -199,24 +199,12 @@ final class CustomPortraitTests: XCTestCase {
         XCTAssertFalse(portrait.exists)
     }
 
-    private func delete(_ name: String, in app: XCUIApplication, answer: String) {
-        let piece = app.buttons[name]
-        piece.press(forDuration: 1)
-        app.buttons["Delete"].tap()
-        app.buttons[answer].tap()
-        app.alerts["Delete \(name)?"].buttons["Delete"].tapWhenReady()
-        XCTAssertTrue(piece.waitForNonExistence(timeout: 5))
-    }
-
     func testShuffleDropsDeletedImagesImmediatelyAndAfterRelaunch() {
         let app = launchCustomArtwork(["-UITestImagePlayground"])
         app.buttons["Close"].tap()
         app.toggleCustomShuffle()
         app.buttons["Customize"].tap()
-        app.buttons["Add"].tap()
-        app.buttons["42"].tap()
-        app.buttons["Choose Photo"].tapWhenReady()
-        app.buttons["Save"].tap()
+        app.saveCustomArtwork(source: "Choose Photo", answer: "42")
         app.buttons["Close"].tap()
         app.buttons["Shuffle"].tap()
         XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
@@ -224,10 +212,7 @@ final class CustomPortraitTests: XCTestCase {
 
         app.buttons["Customize"].tap()
         app.buttons["Background"].tap()
-        app.buttons["Add"].tap()
-        app.buttons["72"].tap()
-        app.buttons["Generate Image"].tapWhenReady()
-        app.buttons["Save"].tap()
+        app.saveCustomArtwork(source: "Generate Image", answer: "72")
         app.buttons["Close"].tap()
         app.buttons["Shuffle"].tap()
         XCTAssertTrue(app.showsCharacter("Custom portrait 1"))

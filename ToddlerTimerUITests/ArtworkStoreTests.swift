@@ -13,12 +13,8 @@ final class ArtworkStoreTests: XCTestCase {
         app.buttons["Customize"].tap()
         for section in ["Character", "Background"] {
             app.buttons[section].tap()
-            for (answer, source) in [("42", "Choose Photo"), ("72", "Generate Image")] {
-                app.buttons["Add"].tap()
-                app.buttons[answer].tap()
-                app.buttons[source].tapWhenReady()
-                app.buttons["Save"].tap()
-            }
+            app.saveCustomArtwork(source: "Choose Photo", answer: "42")
+            app.saveCustomArtwork(source: "Generate Image", answer: "72")
         }
         app.buttons["Close"].tap()
         app.terminate()
@@ -35,6 +31,20 @@ final class ArtworkStoreTests: XCTestCase {
         app.buttons["Shuffle"].tap()
         XCTAssertTrue(app.showsCharacter("Custom portrait 2"))
         XCTAssertTrue(app.images["Custom background 1"].exists)
+
+        app.buttons["Customize"].tap()
+        delete("Custom portrait 2", in: app, answer: "42")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Custom portrait 1"))
+        XCTAssertTrue(app.images["Custom background 2"].exists)
+
+        app.buttons["Customize"].tap()
+        delete("Custom portrait 1", in: app, answer: "72")
+        app.buttons["Close"].tap()
+        app.buttons["Shuffle"].tap()
+        XCTAssertTrue(app.showsCharacter("Fox"))
+        XCTAssertTrue(app.images["Custom background 2"].exists)
 
         app.toggleCustomShuffle()
         app.buttons["Shuffle"].tap()

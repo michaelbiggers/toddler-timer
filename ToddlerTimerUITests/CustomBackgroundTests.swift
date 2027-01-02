@@ -9,10 +9,7 @@ final class CustomBackgroundTests: XCTestCase {
         app.buttons["5 min"].tap()
         app.buttons["Customize"].tap()
         app.buttons["Background"].tap()
-        app.buttons["Add"].tap()
-        app.buttons["42"].tap()
-        app.buttons["Choose Photo"].tapWhenReady()
-        app.buttons["Save"].tap()
+        app.saveCustomArtwork(source: "Choose Photo", answer: "42")
         app.buttons["Finale"].tap()
         app.buttons["Heart"].tap()
         app.buttons["Close"].tap()
@@ -22,10 +19,7 @@ final class CustomBackgroundTests: XCTestCase {
         XCTAssertTrue(app.images["Custom background 1"].exists)
 
         app.buttons["Customize"].tap()
-        app.buttons["Add"].tap()
-        app.buttons["72"].tap()
-        app.buttons["Generate Image"].tapWhenReady()
-        app.buttons["Save"].tap()
+        app.saveCustomArtwork(source: "Generate Image", answer: "72")
         app.buttons["Close"].tap()
         app.buttons["Shuffle"].tap()
 
